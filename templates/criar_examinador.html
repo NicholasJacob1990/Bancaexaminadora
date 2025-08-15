@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Examinador - Banca Examinadora Virtual{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-person-plus-fill me-2"></i>Criar Novo Examinador</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('criar_examinador') }}">
+                    <!-- Informações Básicas -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-info-circle-fill me-1"></i>Informações Básicas</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="examinador_id" class="form-label">ID do Examinador *</label>
+                            <input type="text" class="form-control" id="examinador_id" name="examinador_id" 
+                                   placeholder="ex: prof_silva, dra_maria" required>
+                            <div class="form-text">Identificador único (sem espaços, minúsculas)</div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="nome" class="form-label">Nome Completo *</label>
+                            <input type="text" class="form-control" id="nome" name="nome" 
+                                   placeholder="Prof. Dr. João Silva" required>
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <label for="area_especialidade" class="form-label">Área de Especialidade *</label>
+                            <input type="text" class="form-control" id="area_especialidade" name="area_especialidade" 
+                                   placeholder="Direito Civil, Direito Penal, etc." required>
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <label for="prompt_contexto" class="form-label">Contexto/Experiência</label>
+                            <textarea class="form-control" id="prompt_contexto" name="prompt_contexto" rows="3"
+                                      placeholder="Ex: Professor universitário há 15 anos, especialista em contratos..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Características do Examinador -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-person-gear me-1"></i>Características do Examinador</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="estilo_cobranca" class="form-label">Estilo de Cobrança</label>
+                            <textarea class="form-control" id="estilo_cobranca" name="estilo_cobranca" rows="3"
+                                      placeholder="Ex: Rigoroso e técnico, foca em casos práticos..."></textarea>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="nivel_rigor" class="form-label">Nível de Rigor</label>
+                            <select class="form-select" id="nivel_rigor" name="nivel_rigor">
+                                <option value="baixo">Baixo</option>
+                                <option value="medio" selected>Médio</option>
+                                <option value="alto">Alto</option>
+                                <option value="muito_alto">Muito Alto</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <label for="criterios_avaliacao" class="form-label">Critérios de Avaliação</label>
+                            <textarea class="form-control" id="criterios_avaliacao" name="criterios_avaliacao" rows="4"
+                                      placeholder="Um critério por linha:&#10;Conhecimento da legislação (40%)&#10;Aplicação prática (30%)&#10;Análise jurisprudencial (30%)"></textarea>
+                            <div class="form-text">Um critério por linha</div>
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <label for="bibliografia" class="form-label">Bibliografia Recomendada</label>
+                            <textarea class="form-control" id="bibliografia" name="bibliografia" rows="4"
+                                      placeholder="Uma referência por linha:&#10;Código Civil Comentado - Maria Helena Diniz&#10;Direito das Obrigações - Silvio Rodrigues"></textarea>
+                            <div class="form-text">Uma referência por linha</div>
+                        </div>
+                    </div>
+
+                    <!-- Pesos e Preferências -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-sliders me-1"></i>Pesos e Preferências</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label for="peso_legislacao" class="form-label">Peso Legislação</label>
+                            <input type="number" class="form-control" id="peso_legislacao" name="peso_legislacao" 
+                                   value="1.0" step="0.1" min="0.1" max="3.0">
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label for="peso_jurisprudencia" class="form-label">Peso Jurisprudência</label>
+                            <input type="number" class="form-control" id="peso_jurisprudencia" name="peso_jurisprudencia" 
+                                   value="1.0" step="0.1" min="0.1" max="3.0">
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label for="peso_doutrina" class="form-label">Peso Doutrina</label>
+                            <input type="number" class="form-control" id="peso_doutrina" name="peso_doutrina" 
+                                   value="1.0" step="0.1" min="0.1" max="3.0">
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label for="peso_bibliografia" class="form-label">Peso Bibliografia</label>
+                            <input type="number" class="form-control" id="peso_bibliografia" name="peso_bibliografia" 
+                                   value="1.0" step="0.1" min="0.1" max="3.0">
+                        </div>
+                    </div>
+
+                    <!-- Configurações de Resposta -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-chat-dots me-1"></i>Configurações de Resposta</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="formato_resposta" class="form-label">Formato de Resposta</label>
+                            <select class="form-select" id="formato_resposta" name="formato_resposta">
+                                <option value="questoes_discursivas" selected>Questões Discursivas</option>
+                                <option value="questoes_praticas">Questões Práticas</option>
+                                <option value="casos_complexos">Casos Complexos</option>
+                                <option value="multipla_escolha">Múltipla Escolha</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="limite_linhas" class="form-label">Limite de Linhas</label>
+                            <input type="number" class="form-control" id="limite_linhas" name="limite_linhas" 
+                                   value="30" min="10" max="100">
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="interatividade" name="interatividade" checked>
+                                <label class="form-check-label" for="interatividade">
+                                    Habilitar Interatividade (perguntas e respostas)
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-12 mt-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="feedback_detalhado" name="feedback_detalhado" checked>
+                                <label class="form-check-label" for="feedback_detalhado">
+                                    Feedback Detalhado nas Respostas
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <label for="tags_priorizadas" class="form-label">Tags Priorizadas</label>
+                            <input type="text" class="form-control" id="tags_priorizadas" name="tags_priorizadas" 
+                                   placeholder="direito_civil, contratos, responsabilidade_civil">
+                            <div class="form-text">Separadas por vírgula</div>
+                        </div>
+                    </div>
+
+                    <!-- Prompt Personalizado -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-code-square me-1"></i>Prompt Personalizado (Opcional)</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-12">
+                            <label for="prompt_personalizado" class="form-label">Prompt Específico</label>
+                            <textarea class="form-control" id="prompt_personalizado" name="prompt_personalizado" rows="8"
+                                      placeholder="Defina como este examinador deve se comportar, elaborar questões e interagir..."></textarea>
+                            <div class="form-text">Se não fornecido, será usado o prompt genérico do sistema</div>
+                        </div>
+                    </div>
+
+                    <!-- Botões -->
+                    <div class="row">
+                        <div class="col-12">
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i>Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i>Criar Examinador
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Preview Card -->
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-8">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="bi bi-lightbulb-fill me-1"></i>Dicas para Criar um Bom Examinador</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-person-badge text-primary me-1"></i>Perfil Detalhado</h6>
+                        <ul class="small">
+                            <li>Use nomes realistas e profissionais</li>
+                            <li>Defina área de especialidade específica</li>
+                            <li>Inclua experiência e contexto relevante</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-gear text-success me-1"></i>Configurações</h6>
+                        <ul class="small">
+                            <li>Ajuste pesos conforme importância</li>
+                            <li>Escolha nível de rigor apropriado</li>
+                            <li>Configure interatividade desejada</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-book text-warning me-1"></i>Bibliografia</h6>
+                        <ul class="small">
+                            <li>Liste obras fundamentais da área</li>
+                            <li>Inclua autores renomados</li>
+                            <li>Mantenha atualizada</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-chat-quote text-info me-1"></i>Prompt</h6>
+                        <ul class="small">
+                            <li>Seja específico sobre o comportamento</li>
+                            <li>Defina estilo de questões</li>
+                            <li>Inclua critérios de avaliação</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Validação em tempo real do ID
+document.getElementById('examinador_id').addEventListener('input', function(e) {
+    let value = e.target.value;
+    // Converter para minúsculas e remover caracteres inválidos
+    value = value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    e.target.value = value;
+});
+
+// Preview do nome no ID
+document.getElementById('nome').addEventListener('input', function(e) {
+    const nome = e.target.value;
+    const idField = document.getElementById('examinador_id');
+    
+    if (!idField.value) {
+        // Sugerir ID baseado no nome
+        const suggestedId = nome.toLowerCase()
+            .replace(/prof\.?\s*/gi, 'prof_')
+            .replace(/dr\.?\s*/gi, 'dr_')
+            .replace(/dra\.?\s*/gi, 'dra_')
+            .replace(/\s+/g, '_')
+            .replace(/[^a-z0-9_]/g, '');
+        idField.value = suggestedId;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+# Arquivos de ambiente e configuração sensível
+.env
+*.log
+.DS_Store
+
+# Caches Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Ambientes virtuais
+venv/
+venv_*/
+env/
+ENV/
+
+# Dados e uploads
+uploads/
+data/chromadb/
+data/vectordb/
+data/temp/
+documentos/uploads/
+
+# Arquivos temporários
+*.tmp
+*.temp
+server_*.log
+
+# Dependências instaladas
+.deps_installed
+
+# Arquivos específicos do projeto
+livros_processados_robusto.json
+examinadores.json
+
+# Artefatos de build
+build/
+dist/
+*.egg-info/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sistema
+Thumbs.db
+.windsurf-project/
+windsurf-project.dxt
+.dxtignore

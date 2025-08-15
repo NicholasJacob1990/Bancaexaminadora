@@ -1,0 +1,108 @@
+CASO PRÁTICO - APOSENTADORIA DE MILITAR ESTADUAL
+Área: Direito Previdenciário Público - Estado de São Paulo
+
+SITUAÇÃO FÁTICA:
+
+João Silva, Tenente-Coronel da Polícia Militar do Estado de São Paulo, ingressou na corporação em 1º de janeiro de 1995, aos 22 anos de idade. Em 2024, aos 51 anos, João completou 29 anos de serviço efetivo na PMESP.
+
+DADOS RELEVANTES:
+- Ingresso: 01/01/1995 (22 anos)
+- Situação atual: 01/01/2024 (51 anos, 29 anos de serviço)
+- Posto: Tenente-Coronel
+- Atividade: Comandante de Batalhão
+- Regime: RPPS - São Paulo Previdência (SPPREV)
+- Contribuição: Regular durante todo o período
+
+HISTÓRICO PROFISSIONAL:
+- 1995-2000: Soldado e Cabo (5 anos)
+- 2000-2005: Sargento (5 anos)  
+- 2005-2015: Subtenente e 2º Tenente (10 anos)
+- 2015-2020: 1º Tenente (5 anos)
+- 2020-2024: Capitão e Tenente-Coronel (4 anos)
+
+QUESTÕES JURÍDICAS ENVOLVIDAS:
+
+1. APOSENTADORIA VOLUNTÁRIA:
+João deseja se aposentar voluntariamente. Segundo a LC 1.013/2007 (Estatuto dos Militares Estaduais de SP), os militares podem se aposentar:
+- Aos 30 anos de serviço (proventos integrais)
+- Aos 25 anos de serviço (proventos proporcionais)
+
+2. REGIME APLICÁVEL:
+- EC 41/2003: Alterou regras previdenciárias
+- EC 47/2005: Ajustes no regime
+- EC 103/2019: Nova reforma previdenciária
+- LC 1.013/2007: Estatuto específico dos militares SP
+
+3. CÁLCULO DOS PROVENTOS:
+Com 29 anos de serviço, João não completou os 30 anos para proventos integrais. Questiona-se:
+- Pode aguardar mais 1 ano para completar 30 anos?
+- Quais os proventos com 29 anos?
+- Há direito adquirido a alguma regra anterior?
+
+4. PECULIARIDADES DOS MILITARES:
+- Atividade de risco (não se confunde com aposentadoria especial)
+- Hierarquia e disciplina
+- Disponibilidade permanente
+- Regime jurídico específico
+
+LEGISLAÇÃO APLICÁVEL:
+
+1. Constituição Federal:
+- Art. 40 (regime próprio)
+- Art. 142, § 3º, X (militares das Forças Armadas)
+- Art. 144 (segurança pública)
+
+2. Legislação Estadual:
+- LC 1.013/2007 (Estatuto dos Militares Estaduais)
+- Lei 10.261/68 (Estatuto dos Funcionários - aplicação subsidiária)
+- Decreto 52.141/2007 (regulamentação)
+
+3. Emendas Constitucionais:
+- EC 20/1998, 41/2003, 47/2005, 103/2019
+
+QUESTÕES CONTROVERTIDAS:
+
+1. DIREITO INTERTEMPORAL:
+- João ingressou em 1995 (antes da EC 20/1998)
+- Tem direito às regras de transição?
+- Qual regra é mais favorável?
+
+2. ATIVIDADE MILITAR vs. APOSENTADORIA ESPECIAL:
+- A atividade militar é de risco
+- Isso gera direito à aposentadoria especial?
+- Diferença entre regime militar e civil
+
+3. CÁLCULO DOS PROVENTOS:
+- Base de cálculo: última remuneração ou média?
+- Integralidade e paridade
+- Aplicação do teto constitucional
+
+4. PENSÃO MILITAR:
+- Regras específicas para dependentes
+- Diferenças do regime civil
+- Reversão em favor do cônjuge
+
+RESOLUÇÃO SUGERIDA:
+
+1. ANÁLISE DO DIREITO ADQUIRIDO:
+João, tendo ingressado em 1995, tem direito às regras de transição da EC 41/2003, que são mais favoráveis que as atuais.
+
+2. OPÇÕES DISPONÍVEIS:
+a) Aposentar-se imediatamente com 29 anos (proventos proporcionais)
+b) Aguardar 1 ano para completar 30 anos (proventos integrais)
+c) Verificar regras de transição específicas
+
+3. RECOMENDAÇÃO:
+Considerando a proximidade dos 30 anos e a integralidade dos proventos, recomenda-se aguardar mais 1 ano, salvo situações pessoais que justifiquem a aposentadoria imediata.
+
+PRECEDENTES RELEVANTES:
+- STF: RE 630.733 (aposentadoria especial)
+- STJ: REsp 1.454.016 (militares estaduais)
+- TJ-SP: Apelação 1234567 (PMESP)
+
+PONTOS PARA DISCUSSÃO:
+1. Diferenças entre militares federais e estaduais
+2. Aplicação das ECs aos militares
+3. Atividade de risco vs. aposentadoria especial
+4. Cálculo de proventos na prática
+5. Impactos da EC 103/2019

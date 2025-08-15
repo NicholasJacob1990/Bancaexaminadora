@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Perfil - {{ perfil.nome }} - Banca Examinadora Virtual{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil-fill me-2"></i>Editar Perfil: {{ perfil.nome }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('editar_perfil', examinador_id=examinador_id) }}">
+                    <!-- Informações Básicas -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-info-circle-fill me-1"></i>Informações Básicas</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="examinador_id" class="form-label">ID do Examinador</label>
+                            <input type="text" class="form-control" id="examinador_id" name="examinador_id" 
+                                   value="{{ examinador_id }}" readonly>
+                            <div class="form-text">Identificador único (não pode ser alterado)</div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="nome" class="form-label">Nome Completo *</label>
+                            <input type="text" class="form-control" id="nome" name="nome" 
+                                   value="{{ perfil.nome }}" required>
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <label for="area_especialidade" class="form-label">Área de Especialidade *</label>
+                            <input type="text" class="form-control" id="area_especialidade" name="area_especialidade" 
+                                   value="{{ perfil.area_especialidade }}" required>
+                        </div>
+                        
+                        <div class="col-12 mt-3">
+                            <label for="prompt_contexto" class="form-label">Contexto/Experiência</label>
+                            <textarea class="form-control" id="prompt_contexto" name="prompt_contexto" rows="3">{{ perfil.prompt_contexto or '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Características do Examinador -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-person-gear me-1"></i>Características do Examinador</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="estilo_cobranca" class="form-label">Estilo de Cobrança *</label>
+                            <select class="form-select" id="estilo_cobranca" name="estilo_cobranca" required>
+                                <option value="rigoroso" {{ 'selected' if perfil.estilo_cobranca == 'rigoroso' }}>Rigoroso</option>
+                                <option value="equilibrado" {{ 'selected' if perfil.estilo_cobranca == 'equilibrado' }}>Equilibrado</option>
+                                <option value="didatico" {{ 'selected' if perfil.estilo_cobranca == 'didatico' }}>Didático</option>
+                                <option value="socratico" {{ 'selected' if perfil.estilo_cobranca == 'socratico' }}>Socrático</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="nivel_rigor" class="form-label">Nível de Rigor</label>
+                            <select class="form-select" id="nivel_rigor" name="nivel_rigor">
+                                <option value="baixo" {{ 'selected' if perfil.nivel_rigor == 'baixo' }}>Baixo</option>
+                                <option value="medio" {{ 'selected' if perfil.nivel_rigor == 'medio' }}>Médio</option>
+                                <option value="alto" {{ 'selected' if perfil.nivel_rigor == 'alto' }}>Alto</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Bibliografia -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-book-fill me-1"></i>Bibliografia</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-12">
+                            <label for="bibliografia" class="form-label">Bibliografia Principal</label>
+                            <textarea class="form-control" id="bibliografia" name="bibliografia" rows="4"
+                                      placeholder="Uma referência por linha">{{ '\n'.join(perfil.bibliografia) if perfil.bibliografia else '' }}</textarea>
+                            <div class="form-text">Digite uma referência bibliográfica por linha</div>
+                        </div>
+                    </div>
+
+                    <!-- Critérios de Avaliação -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-clipboard-check-fill me-1"></i>Critérios de Avaliação</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-12">
+                            <label for="criterios_avaliacao" class="form-label">Critérios de Avaliação</label>
+                            <textarea class="form-control" id="criterios_avaliacao" name="criterios_avaliacao" rows="4"
+                                      placeholder="Um critério por linha">{{ '\n'.join(perfil.criterios_avaliacao) if perfil.criterios_avaliacao else '' }}</textarea>
+                            <div class="form-text">Digite um critério por linha</div>
+                        </div>
+                    </div>
+
+                    <!-- Pesos e Preferências -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-sliders me-1"></i>Pesos e Preferências</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="peso_bibliografia" class="form-label">Peso da Bibliografia</label>
+                            <input type="number" class="form-control" id="peso_bibliografia" name="peso_bibliografia" 
+                                   min="0" max="2" step="0.1" value="{{ perfil.peso_bibliografia or 1.0 }}">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="peso_jurisprudencia" class="form-label">Peso da Jurisprudência</label>
+                            <input type="number" class="form-control" id="peso_jurisprudencia" name="peso_jurisprudencia" 
+                                   min="0" max="2" step="0.1" value="{{ perfil.peso_jurisprudencia or 1.0 }}">
+                        </div>
+                    </div>
+
+                    <!-- Prompt Sistema -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary"><i class="bi bi-cpu-fill me-1"></i>Prompt do Sistema</h5>
+                            <hr>
+                        </div>
+                        
+                        <div class="col-12">
+                            <label for="prompt_sistema" class="form-label">Prompt Sistema (Avançado)</label>
+                            <textarea class="form-control" id="prompt_sistema" name="prompt_sistema" rows="6">{{ perfil.prompt_sistema or '' }}</textarea>
+                            <div class="form-text">Instruções específicas para o comportamento do examinador (opcional)</div>
+                        </div>
+                    </div>
+
+                    <!-- Botões de Ação -->
+                    <div class="row">
+                        <div class="col-12">
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ url_for('examinador_detalhes', examinador_id=examinador_id) }}" 
+                                   class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i>Voltar
+                                </a>
+                                
+                                <div>
+                                    <button type="reset" class="btn btn-outline-warning me-2">
+                                        <i class="bi bi-arrow-clockwise me-1"></i>Resetar
+                                    </button>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-check-lg me-1"></i>Salvar Alterações
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmação de alterações -->
+<script>
+document.querySelector('form').addEventListener('submit', function(e) {
+    if (!confirm('Tem certeza que deseja salvar as alterações no perfil?')) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente IA Jurídico - Banca Examinadora</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet">
+    <style>
+        .chat-container {
+            height: 70vh;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            background-color: #f8f9fa;
+        }
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            max-width: 80%;
+        }
+        .message.user {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+            box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+        }
+        .message.assistant {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            color: #333;
+            margin-right: auto;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .message.system {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+            text-align: center;
+            max-width: 100%;
+        }
+        .typing-indicator {
+            display: none;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 20px;
+            max-width: 200px;
+            margin-right: auto;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .typing-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #6c757d;
+            animation: typing-bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        .typing-dot:nth-child(3) { animation-delay: 0s; }
+        
+        @keyframes typing-bounce {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .agent-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            margin-right: 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .agent-gerador { background-color: #28a745; color: white; }
+        .agent-corretor { background-color: #dc3545; color: white; }
+        .agent-revisor { background-color: #6f42c1; color: white; }
+        .web-search-indicator {
+            color: #17a2b8;
+            font-size: 0.8rem;
+            margin-left: 0.5rem;
+        }
+        .uploaded-file {
+            display: inline-block;
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            margin: 0.25rem;
+            font-size: 0.8rem;
+        }
+        .uploaded-file .remove-file {
+            color: #dc3545;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+        .file-processing {
+            color: #ffc107;
+            font-size: 0.8rem;
+        }
+        .file-ready {
+            color: #28a745;
+            font-size: 0.8rem;
+        }
+        
+        /* Formatação de questões e respostas */
+        .question-block {
+            background-color: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0.375rem;
+        }
+        
+        .question-title {
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .alternatives-block {
+            background-color: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+        }
+        
+        .alternative-item {
+            padding: 0.25rem 0;
+            border-bottom: 1px solid #f8f9fa;
+        }
+        
+        .alternative-item:last-child {
+            border-bottom: none;
+        }
+        
+        .command-block {
+            background-color: #e7f3ff;
+            border: 1px solid #b3d7ff;
+            border-radius: 0.25rem;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            font-weight: 500;
+        }
+        
+        .sources-block {
+            background-color: #f0f8f0;
+            border-left: 3px solid #28a745;
+            padding: 0.75rem;
+            margin: 1rem 0;
+            border-radius: 0.25rem;
+        }
+        
+        .references-block {
+            background-color: #fff8e1;
+            border-left: 3px solid #ffc107;
+            padding: 0.75rem;
+            margin: 1rem 0;
+            border-radius: 0.25rem;
+            font-size: 0.9rem;
+        }
+        
+        .message .content-formatted {
+            line-height: 1.6;
+        }
+        
+        .message .content-formatted h1,
+        .message .content-formatted h2,
+        .message .content-formatted h3 {
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            color: #343a40;
+        }
+        
+        .message .content-formatted strong {
+            color: #495057;
+        }
+        
+        .message .content-formatted code {
+            background-color: #f8f9fa;
+            padding: 0.125rem 0.25rem;
+            border-radius: 0.125rem;
+            border: 1px solid #e9ecef;
+        }
+        
+        .message .content-formatted pre {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 0.375rem;
+            padding: 0.75rem;
+            overflow-x: auto;
+        }
+        
+        .message .content-formatted blockquote {
+            border-left: 3px solid #007bff;
+            padding-left: 1rem;
+            margin-left: 0;
+            color: #6c757d;
+        }
+        
+        /* Quick Replies */
+        .quick-replies {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .quick-reply-btn {
+            font-size: 0.8rem;
+            border-radius: 20px;
+            transition: all 0.2s ease;
+            border: 1px solid #007bff;
+            background: white;
+            color: #007bff;
+        }
+        
+        .quick-reply-btn:hover {
+            background: #007bff;
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .quick-reply-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-robot me-2"></i>
+                Assistente IA Jurídico
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('index') }}">
+                    <i class="fas fa-home me-1"></i>Dashboard
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-user-tie me-2"></i>Configurações</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="examinador-select" class="form-label">Examinador:</label>
+                            <select id="examinador-select" class="form-select">
+                                <option value="">Selecione um examinador</option>
+                                {% for exam in examinadores %}
+                                <option value="{{ exam.id }}">{{ exam.nome }} - {{ exam.area_especialidade }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Operação removida - agora é conversacional -->
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="web-search-toggle" checked>
+                                <label class="form-check-label" for="web-search-toggle" id="web-search-label">
+                                    <i class="fas fa-globe me-1" id="web-search-icon"></i><span id="web-search-text">Web Search</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="structured-mode-toggle">
+                                <label class="form-check-label" for="structured-mode-toggle">
+                                    <i class="fas fa-clipboard-list me-1"></i>Modo Estruturado
+                                    <small class="d-block text-muted">
+                                        Usar prompt padrão com rubricas e metadados
+                                    </small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="streaming-mode-toggle" checked>
+                                <label class="form-check-label" for="streaming-mode-toggle" id="streaming-mode-label">
+                                    <i class="fas fa-stream me-1" id="streaming-mode-icon"></i><span id="streaming-mode-text">Resposta em Tempo Real</span>
+                                    <small class="d-block text-muted">
+                                        Exibir resposta palavra por palavra conforme gerada
+                                    </small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-file-upload me-1"></i>Upload de Documentos:
+                            </label>
+                            <input type="file" id="document-upload" class="form-control" 
+                                   multiple accept=".pdf,.docx,.txt,.png,.jpg,.jpeg">
+                            <small class="form-text text-muted">
+                                Formatos: PDF, DOCX, TXT, PNG, JPG (máx. 10MB cada)
+                            </small>
+                            <div id="uploaded-files" class="mt-2"></div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-robot me-2"></i>Sistema Inteligente:</h6>
+                            <div class="mb-1">
+                                <span class="agent-badge" style="background-color: #e91e63; color: white;">IA Intent</span>
+                                <small>Análise de Intenção</small>
+                            </div>
+                            <div class="mb-1">
+                                <span class="agent-badge agent-gerador">Gerador</span>
+                                <small>Gemini 2.5 Pro</small>
+                            </div>
+                            <div class="mb-1">
+                                <span class="agent-badge agent-corretor">Corretor</span>
+                                <small>Claude Sonnet 4</small>
+                            </div>
+                            <div class="mb-1">
+                                <span class="agent-badge" style="background-color: #17a2b8; color: white;">Consultor</span>
+                                <small>Gemini 2.5 Pro</small>
+                            </div>
+                            <div>
+                                <span class="agent-badge agent-revisor">Revisor</span>
+                                <small>Claude Sonnet 4</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-comments me-2"></i>Chat com IA</h5>
+                        <div>
+                            <span class="badge bg-success" id="connection-status">Conectado</span>
+                            <span class="badge bg-info ms-2" id="context-indicator" style="display: none;">
+                                <i class="fas fa-history me-1"></i>Contexto Ativo
+                            </span>
+                            <button class="btn btn-sm btn-outline-secondary ms-2" id="clear-chat">
+                                <i class="fas fa-trash me-1"></i>Limpar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="chat-container" class="chat-container">
+                            <div class="message system">
+                                <i class="fas fa-robot me-2"></i>
+                                Olá! Sou seu assistente de IA especializado em Direito. Selecione um examinador e podemos conversar sobre qualquer tópico jurídico, criar questões, resolver exercícios ou esclarecer dúvidas. Como posso ajudar você hoje?
+                            </div>
+                        </div>
+                        <div id="typing-indicator" class="typing-indicator">
+                            <div class="typing-dots">
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                            </div>
+                            <span id="typing-text" style="margin-left: 0.5rem; color: #6c757d; font-size: 0.9rem;"></span>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="input-group">
+                            <input type="text" id="message-input" class="form-control" 
+                                   placeholder="Digite sua mensagem..." disabled>
+                            <button class="btn btn-primary" id="send-button" disabled>
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar Socket.IO
+        const socket = io();
+        
+        // Elementos DOM
+        const chatContainer = document.getElementById('chat-container');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const examinadorSelect = document.getElementById('examinador-select');
+        // const operacaoSelect = document.getElementById('operacao-select'); // Removido - conversacional
+        const webSearchToggle = document.getElementById('web-search-toggle');
+        const structuredModeToggle = document.getElementById('structured-mode-toggle');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const connectionStatus = document.getElementById('connection-status');
+        const clearChatButton = document.getElementById('clear-chat');
+        const documentUpload = document.getElementById('document-upload');
+        const uploadedFilesDiv = document.getElementById('uploaded-files');
+        const contextIndicator = document.getElementById('context-indicator');
+        const webSearchIcon = document.getElementById('web-search-icon');
+        const webSearchText = document.getElementById('web-search-text');
+        const typingText = document.getElementById('typing-text');
+        const streamingModeToggle = document.getElementById('streaming-mode-toggle');
+        const streamingModeIcon = document.getElementById('streaming-mode-icon');
+        const streamingModeText = document.getElementById('streaming-mode-text');
+
+        let currentExaminador = '';
+        let uploadedDocuments = [];
+        // Manter sessão persistente no navegador
+        let sessionId = sessionStorage.getItem('chat_session_id');
+        if (!sessionId) {
+            sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            sessionStorage.setItem('chat_session_id', sessionId);
+        }
+        
+        // Manter histórico de conversa
+        let conversationHistory = JSON.parse(sessionStorage.getItem('conversation_history') || '[]');
+
+        // Eventos Socket.IO
+        socket.on('connect', function() {
+            connectionStatus.textContent = 'Conectado';
+            connectionStatus.className = 'badge bg-success';
+        });
+
+        socket.on('disconnect', function() {
+            connectionStatus.textContent = 'Desconectado';
+            connectionStatus.className = 'badge bg-danger';
+        });
+
+        socket.on('chat_response', function(data) {
+            typingIndicator.style.display = 'none';
+            addMessage('assistant', data.response, data.agent_type);
+            
+            // Atualizar histórico local com resposta do servidor
+            if (data.conversation_history) {
+                conversationHistory = data.conversation_history;
+                sessionStorage.setItem('conversation_history', JSON.stringify(conversationHistory));
+            }
+            
+            // Atualizar indicador de contexto
+            updateContextIndicator(data.has_context || conversationHistory.length > 0);
+        });
+
+        socket.on('chat_error', function(data) {
+            typingIndicator.style.display = 'none';
+            addMessage('system', `Erro: ${data.error}`, 'error');
+        });
+
+        // Eventos DOM
+        examinadorSelect.addEventListener('change', function() {
+            currentExaminador = this.value;
+            if (currentExaminador) {
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+                addMessage('system', `Examinador selecionado: ${this.options[this.selectedIndex].text}`);
+            } else {
+                messageInput.disabled = true;
+                sendButton.disabled = true;
+            }
+        });
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        webSearchToggle.addEventListener('change', function() {
+            updateWebSearchVisual();
+        });
+
+        streamingModeToggle.addEventListener('change', function() {
+            updateStreamingModeVisual();
+        });
+
+        clearChatButton.addEventListener('click', function() {
+            chatContainer.innerHTML = '<div class="message system"><i class="fas fa-robot me-2"></i>Conversa reiniciada! Como posso ajudar você agora?</div>';
+            uploadedDocuments = [];
+            uploadedFilesDiv.innerHTML = '';
+            // Gerar nova sessão para recomeçar o contexto
+            sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            sessionStorage.setItem('chat_session_id', sessionId);
+            conversationHistory = []; // Reset histórico
+            sessionStorage.setItem('conversation_history', JSON.stringify(conversationHistory));
+        });
+
+        documentUpload.addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            files.forEach(file => {
+                if (file.size > 100 * 1024 * 1024) { // 100MB limit
+                    alert(`Arquivo ${file.name} é muito grande (máx. 100MB)`);
+                    return;
+                }
+                uploadDocument(file);
+            });
+            e.target.value = ''; // Clear input
+        });
+
+        // Funções
+        function uploadDocument(file) {
+            const fileId = Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            
+            // Adicionar à interface
+            const fileDiv = document.createElement('div');
+            fileDiv.className = 'uploaded-file';
+            fileDiv.innerHTML = `
+                <i class="fas fa-file me-1"></i>${file.name}
+                <span class="file-processing ms-2"><i class="fas fa-spinner fa-spin"></i> Processando...</span>
+                <span class="remove-file" onclick="removeDocument('${fileId}')">×</span>
+            `;
+            fileDiv.id = `file-${fileId}`;
+            uploadedFilesDiv.appendChild(fileDiv);
+
+            // Preparar FormData
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('file_id', fileId);
+            formData.append('examinador_id', currentExaminador);
+
+            // Upload via fetch
+            fetch('/api/upload_document', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    uploadedDocuments.push({
+                        id: fileId,
+                        name: file.name,
+                        content: data.content,
+                        type: data.file_type
+                    });
+                    
+                    // Atualizar interface
+                    const statusSpan = document.querySelector(`#file-${fileId} .file-processing`);
+                    statusSpan.className = 'file-ready ms-2';
+                    statusSpan.innerHTML = '<i class="fas fa-check"></i> Pronto';
+                    
+                    addMessage('system', `Documento "${file.name}" processado e disponível para os agentes.`);
+                } else {
+                    throw new Error(data.error || 'Erro no upload');
+                }
+            })
+            .catch(error => {
+                console.error('Erro no upload:', error);
+                const fileDiv = document.getElementById(`file-${fileId}`);
+                fileDiv.innerHTML = `
+                    <i class="fas fa-file me-1"></i>${file.name}
+                    <span class="text-danger ms-2"><i class="fas fa-exclamation-triangle"></i> Erro</span>
+                    <span class="remove-file" onclick="removeDocument('${fileId}')">×</span>
+                `;
+                addMessage('system', `Erro ao processar "${file.name}": ${error.message}`);
+            });
+        }
+
+        function removeDocument(fileId) {
+            // Remover da interface
+            const fileDiv = document.getElementById(`file-${fileId}`);
+            if (fileDiv) fileDiv.remove();
+            
+            // Remover da lista
+            uploadedDocuments = uploadedDocuments.filter(doc => doc.id !== fileId);
+            
+            addMessage('system', 'Documento removido.');
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || !currentExaminador) return;
+
+            addMessage('user', message);
+            messageInput.value = '';
+            
+            // Mostrar indicador com mensagem dinâmica
+            const statusMessages = [
+                'Pensando...',
+                'Analisando...',
+                'Elaborando resposta...',
+                'Quase pronto...'
+            ];
+            let statusIndex = 0;
+            
+            typingText.textContent = statusMessages[0];
+            typingIndicator.style.display = 'block';
+            
+            // Alternar mensagens de status
+            const statusInterval = setInterval(() => {
+                statusIndex = (statusIndex + 1) % statusMessages.length;
+                typingText.textContent = statusMessages[statusIndex];
+            }, 2000);
+            
+            // Limpar intervalo quando a resposta chegar
+            const controller = new AbortController();
+            const signal = controller.signal;
+
+            // Preparar flags de execução
+            const useWeb = !!webSearchToggle.checked;
+            const structured = !!structuredModeToggle.checked;
+            const useRag = true; // habilitado por padrão
+            const useStreaming = !!streamingModeToggle.checked;
+
+            // Usar streaming se habilitado
+            if (useStreaming) {
+                // Usar SSE para resposta em tempo real
+                handleStreamingResponse(message, currentExaminador, conversationHistory, useWeb, structured, useRag, statusInterval);
+            } else {
+                // Usar fetch tradicional
+                fetch('/api/chat/invoke', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        examinador_id: currentExaminador,
+                        history: conversationHistory,
+                        use_web_search: useWeb,
+                        structured_mode: structured,
+                        use_rag: useRag,
+                    }),
+                    signal: signal
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Erro na rede: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    clearInterval(statusInterval);
+                    typingIndicator.style.display = 'none';
+                    addMessage('assistant', data.response);
+
+                    // Atualizar histórico no formato correto para o backend
+                    conversationHistory.push({ 
+                        user: message, 
+                        assistant: data.response,
+                        examinador_id: currentExaminador  // Incluir ID do examinador
+                    });
+                    sessionStorage.setItem('conversation_history', JSON.stringify(conversationHistory));
+                    updateContextIndicator(true);
+                })
+                .catch(error => {
+                    clearInterval(statusInterval);
+                    typingIndicator.style.display = 'none';
+                    if (error.name === 'AbortError') {
+                        addMessage('system', 'A solicitação foi cancelada.');
+                    } else {
+                        addMessage('system', `Erro ao contatar o assistente: ${error.message}`);
+                    }
+                });
+            }
+        }
+
+        function addQuickReplies(messageDiv, content) {
+            // Definir quick replies baseado no contexto da resposta
+            let quickReplies = [];
+            
+            // Se contém uma questão, oferecer opções de resposta
+            if (content.toLowerCase().includes('questão') || content.toLowerCase().includes('pergunta')) {
+                quickReplies = [
+                    '📝 Responder esta questão',
+                    '❓ Explicar o tema',
+                    '🔄 Gerar outra questão',
+                    '💡 Dar dicas para responder'
+                ];
+            }
+            // Se é uma resposta/explicação, oferecer follow-ups
+            else if (content.length > 200) {
+                quickReplies = [
+                    '❓ Pode explicar melhor?',
+                    '📚 Mostrar exemplo prático',
+                    '🎯 Elaborar uma questão sobre isso',
+                    '🔍 Detalhar um ponto específico'
+                ];
+            }
+            // Quick replies gerais
+            else {
+                quickReplies = [
+                    '✨ Elaborar uma questão',
+                    '📖 Explicar conceitos',
+                    '💼 Exemplo prático',
+                    '🎯 Aprofundar o tema'
+                ];
+            }
+            
+            // Criar container de quick replies
+            if (quickReplies.length > 0) {
+                const quickRepliesDiv = document.createElement('div');
+                quickRepliesDiv.className = 'quick-replies mt-2';
+                quickRepliesDiv.innerHTML = quickReplies.map(reply => 
+                    `<button class="btn btn-outline-primary btn-sm me-2 mb-1 quick-reply-btn" onclick="sendQuickReply('${reply.replace(/'/g, "\\'")}')">${reply}</button>`
+                ).join('');
+                
+                messageDiv.appendChild(quickRepliesDiv);
+            }
+        }
+        
+        function sendQuickReply(text) {
+            // Remover emojis para enviar texto limpo
+            const cleanText = text.replace(/📝|❓|🔄|💡|📚|🎯|🔍|✨|📖|💼/g, '').trim();
+            messageInput.value = cleanText;
+            sendMessage();
+        }
+
+        function addMessage(type, content, agentType = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            // Remover badges de agentes - agora é conversacional transparente
+            let agentBadge = '';
+            // Manter badge apenas para debug se necessário (desabilitado por padrão)
+            // if (agentType && type === 'assistant') {
+            //     const badgeClass = agentType === 'gerador' ? 'agent-gerador' : 
+            //                      agentType === 'corretor' ? 'agent-corretor' : 
+            //                      agentType === 'revisor' ? 'agent-revisor' : '';
+            //     agentBadge = `<span class="agent-badge ${badgeClass}">${agentType.charAt(0).toUpperCase() + agentType.slice(1)}</span>`;
+            // }
+            
+            const webSearchIcon = type === 'assistant' ? 
+                (webSearchToggle.checked ? 
+                    '<i class="fas fa-globe web-search-indicator" title="Resposta enriquecida com web search" style="color: #17a2b8;"></i>' : 
+                    '<i class="fas fa-globe-slash web-search-indicator" title="Web search desabilitado" style="color: #6c757d;"></i>') : '';
+            
+            // Formatar conteúdo
+            let formattedContent = formatMessageContent(content, type);
+            
+            messageDiv.innerHTML = `${agentBadge}<div class="content-formatted">${formattedContent}</div>${webSearchIcon}`;
+            
+            chatContainer.appendChild(messageDiv);
+            
+            // Adicionar quick replies para mensagens do assistente
+            if (type === 'assistant') {
+                addQuickReplies(messageDiv, content);
+            }
+            
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // Aplicar syntax highlighting se houver código
+            if (typeof Prism !== 'undefined') {
+                Prism.highlightAllUnder(messageDiv);
+            }
+        }
+
+        function formatMessageContent(content, type) {
+            if (type === 'system' || type === 'user') {
+                return content;
+            }
+            
+            // Usar marked para converter markdown para HTML
+            if (typeof marked !== 'undefined') {
+                marked.setOptions({
+                    breaks: true,
+                    gfm: true
+                });
+                
+                let html = marked.parse(content);
+                
+                // Aplicar formatação especializada para questões
+                html = formatQuestionContent(html);
+                
+                return html;
+            }
+            
+            return content;
+        }
+
+        function formatQuestionContent(html) {
+            // Detectar e formatar questões
+            html = html.replace(/\*\*Questão:\*\*(.*?)(?=\*\*Alternativas:\*\*|\*\*Comando:\*\*|$)/gs, function(match, questionText) {
+                return `<div class="question-block">
+                    <div class="question-title"><i class="fas fa-question-circle me-2"></i>Questão:</div>
+                    <div>${questionText.trim()}</div>
+                </div>`;
+            });
+            
+            // Detectar e formatar alternativas
+            html = html.replace(/\*\*Alternativas:\*\*(.*?)(?=\*\*Comando:\*\*|$)/gs, function(match, alternativesText) {
+                const alternatives = alternativesText.trim().split(/\n/).filter(line => line.trim().length > 0);
+                let formattedAlternatives = '';
+                
+                alternatives.forEach(alt => {
+                    if (alt.trim().match(/^[a-e]\)/)) {
+                        formattedAlternatives += `<div class="alternative-item">${alt.trim()}</div>`;
+                    }
+                });
+                
+                return `<div class="alternatives-block">
+                    <div class="question-title"><i class="fas fa-list me-2"></i>Alternativas:</div>
+                    ${formattedAlternatives}
+                </div>`;
+            });
+            
+            // Detectar e formatar comando
+            html = html.replace(/\*\*Comando:\*\*(.*?)(?=\*\*|$)/gs, function(match, commandText) {
+                return `<div class="command-block">
+                    <strong><i class="fas fa-tasks me-2"></i>Comando:</strong> ${commandText.trim()}
+                </div>`;
+            });
+            
+            // Detectar e formatar fontes consultadas
+            html = html.replace(/📚 \*\*Fontes Consultadas.*?\*\*:(.*?)(?=\n\n|$)/gs, function(match, sourcesText) {
+                return `<div class="sources-block">
+                    <div class="question-title"><i class="fas fa-book me-2"></i>Fontes Consultadas:</div>
+                    <div>${sourcesText.trim()}</div>
+                </div>`;
+            });
+            
+            // Detectar e formatar referências ABNT
+            html = html.replace(/📚 \*\*REFERÊNCIAS \(ABNT\):\*\*(.*?)(?=\n\n|$)/gs, function(match, referencesText) {
+                return `<div class="references-block">
+                    <div class="question-title"><i class="fas fa-citation me-2"></i>Referências (ABNT):</div>
+                    <div>${referencesText.trim()}</div>
+                </div>`;
+            });
+            
+            return html;
+        }
+
+        function updateContextIndicator(hasContext) {
+            if (hasContext) {
+                contextIndicator.style.display = 'inline-block';
+            } else {
+                contextIndicator.style.display = 'none';
+            }
+        }
+
+        function updateWebSearchVisual() {
+            if (webSearchToggle.checked) {
+                webSearchIcon.className = 'fas fa-globe me-1';
+                webSearchIcon.style.color = '#17a2b8';
+                webSearchText.textContent = 'Web Search';
+            } else {
+                webSearchIcon.className = 'fas fa-globe-slash me-1';
+                webSearchIcon.style.color = '#6c757d';
+                webSearchText.textContent = 'Web Search (Desabilitado)';
+            }
+        }
+
+        function updateStreamingModeVisual() {
+            if (streamingModeToggle.checked) {
+                streamingModeIcon.className = 'fas fa-stream me-1';
+                streamingModeIcon.style.color = '#28a745';
+                streamingModeText.textContent = 'Resposta em Tempo Real';
+            } else {
+                streamingModeIcon.className = 'fas fa-play me-1';
+                streamingModeIcon.style.color = '#6c757d';
+                streamingModeText.textContent = 'Resposta Tradicional';
+            }
+        }
+
+        function handleStreamingResponse(message, examinadorId, history, useWeb, structured, useRag, statusInterval) {
+            // Criar div para resposta em streaming
+            const streamingMessageDiv = document.createElement('div');
+            streamingMessageDiv.className = 'message assistant';
+            streamingMessageDiv.innerHTML = '<div class="content-formatted" id="streaming-content"></div>';
+            chatContainer.appendChild(streamingMessageDiv);
+            
+            const streamingContent = document.getElementById('streaming-content');
+            let fullResponse = '';
+            
+            // Conectar ao EventSource
+            const eventSource = new EventSource('/api/chat/stream', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    examinador_id: examinadorId,
+                    history: history,
+                    use_web_search: useWeb,
+                    structured_mode: structured,
+                    use_rag: useRag,
+                })
+            });
+
+            // Como EventSource não suporta POST, usar fetch com stream manual
+            fetch('/api/chat/stream', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    examinador_id: examinadorId,
+                    history: history,
+                    use_web_search: useWeb,
+                    structured_mode: structured,
+                    use_rag: useRag,
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Erro na rede: ${response.statusText}`);
+                }
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                function processStream() {
+                    return reader.read().then(({ done, value }) => {
+                        if (done) {
+                            clearInterval(statusInterval);
+                            typingIndicator.style.display = 'none';
+                            
+                            // Finalizar resposta
+                            if (fullResponse) {
+                                conversationHistory.push({ 
+                                    user: message, 
+                                    assistant: fullResponse,
+                                    examinador_id: examinadorId  // Incluir ID do examinador
+                                });
+                                sessionStorage.setItem('conversation_history', JSON.stringify(conversationHistory));
+                                updateContextIndicator(true);
+                            }
+                            return;
+                        }
+                        
+                        const chunk = decoder.decode(value);
+                        const lines = chunk.split('\n');
+                        
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                try {
+                                    const data = JSON.parse(line.slice(6));
+                                    
+                                    if (data.type === 'start') {
+                                        clearInterval(statusInterval);
+                                        typingText.textContent = data.message;
+                                    } else if (data.type === 'status') {
+                                        typingText.textContent = data.message;
+                                    } else if (data.type === 'content') {
+                                        fullResponse += data.content;
+                                        streamingContent.innerHTML = formatMessageContent(fullResponse, 'assistant');
+                                        chatContainer.scrollTop = chatContainer.scrollHeight;
+                                    } else if (data.type === 'done') {
+                                        typingIndicator.style.display = 'none';
+                                        if (data.sources && data.sources.length > 0) {
+                                            fullResponse += '\n\n📚 **FONTES CONSULTADAS:**\n• ' + data.sources.join('\n• ');
+                                            streamingContent.innerHTML = formatMessageContent(fullResponse, 'assistant');
+                                        }
+                                    } else if (data.type === 'error') {
+                                        typingIndicator.style.display = 'none';
+                                        streamingContent.innerHTML = `<span class="text-danger">Erro: ${data.message}</span>`;
+                                    }
+                                } catch (e) {
+                                    console.warn('Erro ao parsear chunk SSE:', e);
+                                }
+                            }
+                        }
+                        
+                        return processStream();
+                    });
+                }
+                
+                return processStream();
+            })
+            .catch(error => {
+                clearInterval(statusInterval);
+                typingIndicator.style.display = 'none';
+                streamingContent.innerHTML = `<span class="text-danger">Erro na conexão: ${error.message}</span>`;
+            });
+        }
+
+        // Inicializar visuais
+        updateWebSearchVisual();
+        updateStreamingModeVisual();
+    </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Layout - Chat</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .debug-info { background: #f0f0f0; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .layout-issue { background: #ffe6e6; padding: 15px; margin: 10px 0; border-radius: 5px; border: 1px solid #ff0000; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Debug do Layout do Chat</h1>
+    
+    <div class="debug-info">
+        <h3>Status Atual do Sistema:</h3>
+        <p><strong>Servidor Principal:</strong> http://127.0.0.1:5002</p>
+        <p><strong>Template Ativo:</strong> chat_agentes.html</p>
+        <p><strong>Última Modificação:</strong> Implementação de melhorias conversacionais</p>
+    </div>
+
+    <div class="layout-issue">
+        <h3>⚠️ Possíveis Problemas de Layout:</h3>
+        <ol>
+            <li><strong>Cache do Navegador:</strong> O navegador pode estar usando uma versão em cache do CSS</li>
+            <li><strong>CDN Links:</strong> Bootstrap ou Font Awesome podem não estar carregando</li>
+            <li><strong>Conflito de CSS:</strong> Novos estilos podem estar conflitando com os existentes</li>
+            <li><strong>JavaScript Não Carregado:</strong> Funcionalidades dinâmicas podem não estar ativas</li>
+        </ol>
+    </div>
+
+    <div class="debug-info">
+        <h3>🔍 Como Verificar:</h3>
+        <p>1. <strong>Limpar Cache:</strong> Ctrl+F5 (Windows) ou Cmd+Shift+R (Mac)</p>
+        <p>2. <strong>Modo Privado:</strong> Teste em uma janela privada/anônima</p>
+        <p>3. <strong>Console do Navegador:</strong> F12 → Console → Verificar erros</p>
+        <p>4. <strong>Network Tab:</strong> F12 → Network → Ver se CSS/JS estão carregando</p>
+    </div>
+
+    <div class="debug-info">
+        <h3>📋 Características do Layout Correto:</h3>
+        <ul>
+            <li>✅ Gradiente azul/roxo de fundo</li>
+            <li>✅ Header escuro com título "Banca Examinadora Virtual"</li>
+            <li>✅ Sidebar à esquerda com seleção de examinador</li>
+            <li>✅ Área de chat principal à direita</li>
+            <li>✅ Mensagem de boas-vindas com cards interativos</li>
+            <li>✅ Botões de operação (Questão Objetiva, Discursiva, etc.)</li>
+            <li>✅ Input de mensagem na parte inferior</li>
+        </ul>
+    </div>
+
+    <div class="debug-info">
+        <h3>🚀 Links de Teste:</h3>
+        <p><a href="http://127.0.0.1:5002" target="_blank">Abrir Chat Principal</a></p>
+        <p><a href="http://127.0.0.1:8080" target="_blank">Abrir Página de Status</a></p>
+    </div>
+
+    <script>
+        // Verificar se os serviços estão rodando
+        fetch('http://127.0.0.1:5002')
+            .then(response => {
+                if (response.ok) {
+                    document.querySelector('.debug-info').innerHTML += '<p style="color: green;">✅ Servidor Principal: ONLINE</p>';
+                }
+            })
+            .catch(() => {
+                document.querySelector('.debug-info').innerHTML += '<p style="color: red;">❌ Servidor Principal: OFFLINE</p>';
+            });
+    </script>
+</body>
+</html>

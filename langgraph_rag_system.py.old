@@ -1,0 +1,686 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Sistema LangGraph — RAG + Web Search Paralelos - Versão Simplificada
+"""
+
+import time
+import re
+import random
+from typing import Dict, List, Any, Union, Optional
+from dataclasses import dataclass, asdict
+
+@dataclass
+class ConversationContext:
+    """Classe para gerenciar contexto robusto da conversa"""
+    current_topic: Optional[str] = None
+    last_question: Optional[str] = None
+    intent_history: List[str] = None
+    entities_mentioned: Dict[str, List[str]] = None
+    conversation_flow: List[str] = None
+    user_preferences: Dict[str, Any] = None
+    
+    def __post_init__(self):
+        if self.intent_history is None:
+            self.intent_history = []
+        if self.entities_mentioned is None:
+            self.entities_mentioned = {}
+        if self.conversation_flow is None:
+            self.conversation_flow = []
+        if self.user_preferences is None:
+            self.user_preferences = {}
+
+def extract_entities(text: str) -> Dict[str, List[str]]:
+    """Extrai entidades principais do texto para gerenciamento de contexto"""
+    entities = {
+        "legal_terms": [],
+        "people": [],
+        "topics": [],
+        "references": []
+    }
+    
+    # Termos jurídicos comuns
+    legal_patterns = r'\b(teoria da imprevisão|princípio|direito|lei|artigo|código|jurisprudência|doutrina|precedente)\b'
+    entities["legal_terms"] = re.findall(legal_patterns, text.lower())
+    
+    # Referências a pessoas (Dr., Dra., Prof.)
+    people_patterns = r'\b(Dr\.?\s+\w+|Dra\.?\s+\w+|Prof\.?\s+\w+|\w+\s+Santos?)\b'
+    entities["people"] = re.findall(people_patterns, text, re.IGNORECASE)
+    
+    # Tópicos específicos
+    topic_patterns = r'\b(constitucional|civil|penal|trabalho|administrativo|tributário)\b'
+    entities["topics"] = re.findall(topic_patterns, text.lower())
+    
+    return entities
+
+def classify_intent(message: str, conversation_context: ConversationContext = None) -> Dict[str, Any]:
+    """Sistema avançado de classificação de intenção"""
+    message_lower = message.lower().strip()
+    
+    # Mapas de intenção
+    intent_patterns = {
+        "greeting": [
+            r'^(oi|olá|ola|hello|bom dia|boa tarde|boa noite)\b',
+            r'\b(tudo bem|como vai|tudo bom)\b'
+        ],
+        "farewell": [
+            r'^(tchau|até logo|obrigad[oa]|valeu)\b',
+            r'\b(até mais|nos vemos)\b'
+        ],
+        "question": [
+            r'^(o que|qual|como|quando|onde|por que|quem)\b',
+            r'\b(poderia explicar|me diga|gostaria de saber)\b'
+        ],
+        "request_elaboration": [
+            r'\b(elabore|crie|gere).*questão\b',
+            r'\b(faça uma questão|monte uma questão)\b'
+        ],
+        "request_answer": [
+            r'^(responda|resolva|corrija)\b',
+            r'\b(qual a resposta|como resolver)\b'
+        ],
+        "request_explanation": [
+            r'\b(explique|esclareça|detalhe)\b',
+            r'\b(não entendi|pode explicar melhor)\b'
+        ],
+        "follow_up": [
+            r'^(e sobre|e quanto a|e o|e a)\b',
+            r'^(suas|essas|essas|isso)\b'
+        ]
+    }
+    
+    detected_intents = []
+    confidence_scores = {}
+    
+    # Verificar padrões de intenção
+    for intent, patterns in intent_patterns.items():
+        for pattern in patterns:
+            if re.search(pattern, message_lower):
+                detected_intents.append(intent)
+                confidence_scores[intent] = confidence_scores.get(intent, 0) + 0.3
+    
+    # Análise contextual
+    if conversation_context:
+        # Se a mensagem anterior foi uma questão e esta é curta, provavelmente é uma resposta
+        if (conversation_context.last_question and 
+            len(message.split()) < 10 and 
+            "question" in conversation_context.intent_history[-3:]):
+            detected_intents.append("answer_attempt")
+            confidence_scores["answer_attempt"] = 0.8
+        
+        # Se há referência a "suas" ou similar, é follow-up
+        if re.search(r'\b(suas|essas|dessa|desses|disso)\b', message_lower):
+            detected_intents.append("follow_up")
+            confidence_scores["follow_up"] = 0.9
+    
+    # Determinar intenção principal
+    primary_intent = "question"  # default
+    if confidence_scores:
+        primary_intent = max(confidence_scores.keys(), key=lambda x: confidence_scores[x])
+    
+    return {
+        "primary_intent": primary_intent,
+        "all_intents": detected_intents,
+        "confidence": confidence_scores.get(primary_intent, 0.5),
+        "is_small_talk": primary_intent in ["greeting", "farewell"],
+        "requires_context": primary_intent in ["follow_up", "answer_attempt"],
+        "entities": extract_entities(message)
+    }
+
+def update_conversation_context(context: ConversationContext, message: str, intent_info: Dict[str, Any], response: str = "") -> ConversationContext:
+    """Atualiza o contexto da conversa de forma robusta"""
+    
+    # Atualizar histórico de intenções
+    context.intent_history.append(intent_info["primary_intent"])
+    if len(context.intent_history) > 10:  # Manter apenas últimas 10
+        context.intent_history = context.intent_history[-10:]
+    
+    # Atualizar fluxo da conversa
+    context.conversation_flow.append(f"User: {intent_info['primary_intent']}")
+    if response:
+        context.conversation_flow.append(f"Assistant: response")
+    
+    # Extrair e atualizar entidades
+    message_entities = intent_info.get("entities", {})
+    for entity_type, entities in message_entities.items():
+        if entity_type not in context.entities_mentioned:
+            context.entities_mentioned[entity_type] = []
+        context.entities_mentioned[entity_type].extend(entities)
+        # Remover duplicatas e manter apenas últimas 20
+        context.entities_mentioned[entity_type] = list(set(context.entities_mentioned[entity_type]))[-20:]
+    
+    # Detectar tópico atual
+    if intent_info["primary_intent"] == "request_elaboration":
+        # Extrair tópico da solicitação
+        topic_match = re.search(r'sobre\s+([\w\s]+?)(?:\.|$|\?)', message.lower())
+        if topic_match:
+            context.current_topic = topic_match.group(1).strip()
+    elif intent_info["primary_intent"] == "follow_up" and context.current_topic:
+        # Manter tópico atual em follow-ups
+        pass
+    
+    # Atualizar última questão se foi uma questão
+    if "questão" in response.lower() or "question" in intent_info["primary_intent"]:
+        context.last_question = response[:500]  # Primeiros 500 chars
+    
+    return context
+
+def generate_contextual_response_variations():
+    """Gera variações nas respostas para tornar conversação mais natural"""
+    return {
+        "acknowledgment": [
+            "Certamente.",
+            "Com certeza.", 
+            "Perfeito.",
+            "Entendido.",
+            "Claro."
+        ],
+        "processing": [
+            "Deixe-me analisar isso para você.",
+            "Vou buscar as informações necessárias.",
+            "Permitam-me consultar os materiais relevantes.",
+            "Vou elaborar uma resposta fundamentada."
+        ],
+        "follow_up_context": [
+            "Continuando com o tópico anterior",
+            "Sobre o que discutimos", 
+            "Em relação ao tema",
+            "Conforme mencionado"
+        ],
+        "error_graceful": [
+            "Peço desculpas, mas não consegui localizar uma resposta específica para isso nos materiais disponíveis.",
+            "Infelizmente, não encontrei informações precisas sobre esse ponto em minha base de conhecimento.",
+            "Esta questão parece estar fora do meu escopo atual de conhecimento jurídico."
+        ]
+    }
+
+def handle_small_talk(intent_info: Dict[str, Any], context: ConversationContext = None) -> str:
+    """Gerencia small talk de forma natural"""
+    intent = intent_info["primary_intent"]
+    
+    responses = {
+        "greeting": [
+            "Olá! Sou seu assistente jurídico especializado. Como posso ajudá-lo hoje?",
+            "Olá! Estou aqui para auxiliar com questões jurídicas. Em que posso ajudar?",
+            "Bom dia! Sou especializado em análise jurídica. Qual o tema que gostaria de abordar?"
+        ],
+        "farewell": [
+            "Foi um prazer ajudá-lo! Estarei aqui sempre que precisar.",
+            "Até logo! Volte sempre que tiver dúvidas jurídicas.",
+            "Obrigado! Fico à disposição para futuras consultas."
+        ]
+    }
+    
+    if intent in responses:
+        return random.choice(responses[intent])
+    
+    return "Como posso ajudá-lo?"
+
+def extract_question_from_history(conversation_history: List[Dict[str, Any]]) -> str:
+    """
+    Extrai a última questão elaborada do histórico da conversa.
+    Procura por padrões que indiquem que uma questão foi criada.
+    """
+    if not conversation_history:
+        return ""
+    
+    # Padrões que indicam uma questão elaborada
+    question_patterns = [
+        r'\*\*QUESTÃO DISCURSIVA\*\*:?(.+?)(?=\*\*Comando\*\*|\*\*Alternativas\*\*|$)',
+        r'\*\*Questão\*\*:?(.+?)(?=\*\*Comando\*\*|\*\*Alternativas\*\*|$)',
+        r'QUESTÃO DISCURSIVA:?(.+?)(?=Comando:|Alternativas:|$)',
+        r'Questão:?(.+?)(?=Comando:|Alternativas:|$)',
+    ]
+    
+    # Percorre o histórico de trás para frente procurando questões
+    for msg in reversed(conversation_history):
+        if msg.get("role") == "assistant":
+            content = msg.get("content", "")
+            
+            # Verifica se há indicadores de questão elaborada
+            if any(indicator in content for indicator in [
+                "QUESTÃO DISCURSIVA", "**Questão**", "Questão:", 
+                "Elaboro uma questão", "questão que elaborei"
+            ]):
+                
+                # Tenta extrair a questão usando os padrões
+                for pattern in question_patterns:
+                    match = re.search(pattern, content, re.DOTALL | re.IGNORECASE)
+                    if match:
+                        question_text = match.group(1).strip()
+                        
+                        # Limpa a questão extraída
+                        question_text = re.sub(r'\*\*', '', question_text)  # Remove markdown bold
+                        question_text = re.sub(r'\n+', ' ', question_text)  # Remove quebras de linha excessivas
+                        question_text = question_text.strip()
+                        
+                        if len(question_text) > 50:  # Questão deve ter tamanho razoável
+                            print(f"🎯 Questão extraída do histórico: {question_text[:200]}...")
+                            return question_text
+                
+                # Se não conseguiu extrair com regex, retorna o conteúdo limpo da mensagem
+                if "QUESTÃO" in content.upper():
+                    clean_content = re.sub(r'\*\*.*?\*\*:', '', content)  # Remove headers markdown
+                    clean_content = re.sub(r'\n+', ' ', clean_content)
+                    clean_content = clean_content.strip()
+                    
+                    if len(clean_content) > 100:
+                        print(f"🎯 Questão extraída (método alternativo): {clean_content[:200]}...")
+                        return clean_content[:1000]  # Limita tamanho
+    
+    print("⚠️ Nenhuma questão encontrada no histórico")
+    return ""
+
+def detect_answer_intent(message: str) -> bool:
+    """
+    Detecta se a mensagem é uma solicitação para responder a uma questão prévia.
+    """
+    message_lower = message.lower().strip()
+    
+    # Palavras-chave que indicam intenção de responder
+    answer_keywords = [
+        "responda", "responder", "resolva", "resolver", 
+        "corrija", "corrigir", "solucione", "solucionar",
+        "faça a resolução", "elabore a resposta", "dê a resposta"
+    ]
+    
+    # Frases que indicam resposta à questão prévia
+    answer_phrases = [
+        "responda a questão", "resolva a questão", "corrija a questão",
+        "responda essa questão", "resolva essa questão", 
+        "faça a resolução", "elabore a resposta",
+        "responda", "resolva", "corrija"
+    ]
+    
+    # Verifica se é uma solicitação curta e direta para responder
+    if len(message_lower) < 50:  # Mensagens curtas são mais prováveis de serem comandos
+        for keyword in answer_keywords:
+            if keyword in message_lower:
+                return True
+        
+        for phrase in answer_phrases:
+            if phrase in message_lower:
+                return True
+    
+    return False
+
+def execute_advanced_rag_system(
+    question: str,
+    examinador_id: str,
+    operation_type: str = "consultar",
+    uploaded_documents: List[Dict[str, Any]] = None,
+    web_search_enabled: bool = True,
+    structured_mode: bool = False,
+    session_id: Optional[str] = None,
+    conversation_history: Optional[List[Dict[str, Any]]] = None,
+    context_window: int = 20,
+    checkpointer = None,
+    conversation_context: Optional[ConversationContext] = None
+) -> Dict[str, Any]:
+    """Sistema RAG aprimorado com gerenciamento de contexto robusto, 
+    reconhecimento de intenção e tratamento de small talk."""
+    try:
+        # Import local para evitar problemas circulares
+        from frontend_examinadores import (
+            chamar_openrouter_llm, 
+            buscar_materiais_rag,
+            realizar_web_search,
+            config_manager
+        )
+        import re
+        
+        start = time.time()
+        
+        # --- INICIALIZAÇÃO DE CONTEXTO ---
+        if conversation_context is None:
+            conversation_context = ConversationContext()
+            
+        # --- CLASSIFICAÇÃO DE INTENÇÃO ---
+        intent_info = classify_intent(question, conversation_context)
+        print(f"🎯 Intenção detectada: {intent_info['primary_intent']} (confiança: {intent_info['confidence']:.2f})")
+        
+        # --- TRATAMENTO DE SMALL TALK ---
+        if intent_info["is_small_talk"]:
+            print("💬 Modo small talk ativado")
+            response = handle_small_talk(intent_info, conversation_context)
+            
+            # Atualizar contexto e retornar
+            conversation_context = update_conversation_context(
+                conversation_context, question, intent_info, response
+            )
+            
+            return {
+                "response": response,
+                "final_response": response,
+                "sources_used": [],
+                "models_used": ["Small Talk Handler"],
+                "execution_path": ["small_talk_handler"],
+                "processing_time": time.time() - start,
+                "information_quality": 1.0,
+                "agent_responses": [],
+                "conversation_context": asdict(conversation_context),
+                "intent_info": intent_info
+            }
+        
+        # --- VALIDAÇÃO DE ENTRADA ---
+        # Verifica se a pergunta contém marcadores de histórico, indicando uma chamada incorreta
+        if "HISTÓRICO DA CONVERSA" in question or "=== HISTÓRICO" in question or "NOVA MENSAGEM:" in question:
+            print("⚠️ ALERTA: A variável 'question' contém histórico concatenado. Corrigindo...")
+            
+            # Tenta extrair a última mensagem
+            patterns = [
+                r"NOVA MENSAGEM:\s*['\"]?([^'\"\\n]+)['\"]?",
+                r"MENSAGEM ATUAL:\s*['\"]?([^'\"\\n]+)['\"]?", 
+                r"(?:.*?)([^\\n]*?)$"  # Última linha não vazia
+            ]
+            
+            clean_question = None
+            for pattern in patterns:
+                match = re.search(pattern, question, re.DOTALL)
+                if match:
+                    clean_question = match.group(1).strip()
+                    if clean_question and len(clean_question) < 200:  # Tamanho razoável
+                        break
+            
+            if clean_question:
+                print(f"✅ Pergunta corrigida: '{clean_question}'")
+                question = clean_question
+            else:
+                print("❌ Não foi possível extrair pergunta válida")
+                raise ValueError("Formato de 'question' inválido. Envie apenas a última mensagem do usuário.")
+        
+        print(f"🔍 LangGraph recebeu: '{question}'")
+        print(f"🔍 Examinador: {examinador_id}")
+        print(f"🔍 Operação: {operation_type}")
+        
+        # Carregar configuração do examinador
+        examinador_config = None
+        if config_manager:
+            try:
+                examinador_config = config_manager.carregar_examinador_sync(examinador_id)
+            except Exception as e:
+                print(f"Erro ao carregar examinador: {e}")
+        
+        # Buscar materiais RAG
+        rag_materials = ""
+        if examinador_id:
+            try:
+                area = getattr(examinador_config, 'area_especialidade', 'Geral') if examinador_config else 'Geral'
+                rag_materials = buscar_materiais_rag(examinador_id, question, area)
+                print(f"✅ RAG materials: {len(rag_materials)} caracteres")
+            except Exception as e:
+                print(f"Erro RAG: {e}")
+        
+        # Web search
+        web_context = ""
+        web_sources = []
+        if web_search_enabled:
+            try:
+                area = getattr(examinador_config, 'area_especialidade', 'Geral') if examinador_config else 'Geral'
+                web_context = realizar_web_search(question, area)
+                print(f"✅ Web search: {len(web_context)} caracteres")
+                
+                # Extrair URLs do contexto web
+                import re
+                urls = re.findall(r'🔗 Fonte: (https?://[^\s\n]+)', web_context)
+                web_sources = [f"Web: {url}" for url in urls]
+                
+            except Exception as e:
+                print(f"Erro Web search: {e}")
+        
+        # 🎯 LÓGICA ESPECIAL: Detectar intenção de responder questão  
+        is_answer_intent = (intent_info["primary_intent"] == "request_answer" or 
+                          detect_answer_intent(question))
+        extracted_question = ""
+        
+        # Gerenciamento contextual robusto
+        if intent_info["requires_context"] and conversation_context.last_question:
+            print("🔗 CONTEXTO REQUERIDO: Usando contexto da conversa anterior")
+            extracted_question = conversation_context.last_question
+        elif is_answer_intent and conversation_history:
+            print("🎯 MODO RESPOSTA DETECTADO: Isolando questão do histórico...")
+            extracted_question = extract_question_from_history(conversation_history)
+        
+        # Construir contexto otimizado baseado na intenção
+        context_parts = []
+        
+        # MODO ESPECIAL: Responder questão prévia
+        if is_answer_intent and extracted_question:
+            print("✨ Contexto limpo ativado - focando apenas na questão a ser respondida")
+            
+            context_parts.append("=== 🔴 QUESTÃO A SER RESPONDIDA (Extraída do Histórico) ===")
+            context_parts.append(extracted_question)
+            context_parts.append("=== FIM DA QUESTÃO ===")
+            
+            # Documentos enviados (podem conter material para resposta)
+            if uploaded_documents:
+                context_parts.append("=== 📄 DOCUMENTOS ENVIADOS (Material de Apoio) ===")
+                for i, doc in enumerate(uploaded_documents, 1):
+                    context_parts.append(f"📄 **{doc.get('name', f'Documento_{i}')}**:")
+                    context_parts.append(doc.get('content', '')[:1000])  # Limitado para não contaminar
+                    context_parts.append("--- FIM DO DOCUMENTO ---")
+            
+            # RAG materials limitados (apenas como referência)
+            if rag_materials:
+                context_parts.append("=== 🟡 MATERIAL DE REFERÊNCIA (RAG) ===")
+                context_parts.append(rag_materials[:1500])  # Limitado para foco
+                
+            # Web search limitado (apenas informações complementares)
+            if web_context:
+                context_parts.append("=== 🔵 INFORMAÇÕES COMPLEMENTARES (Web) ===")
+                context_parts.append(web_context[:1000])  # Muito limitado para não distrair
+                
+        else:
+            # MODO NORMAL: Contexto completo para outras operações
+            print("🔄 Contexto normal - operação de elaboração/consulta")
+            
+            # Documentos enviados (prioridade máxima)
+            if uploaded_documents:
+                context_parts.append("=== 🔴 DOCUMENTOS ENVIADOS (PRIORIDADE MÁXIMA) ===")
+                for i, doc in enumerate(uploaded_documents, 1):
+                    context_parts.append(f"📄 **{doc.get('name', f'Documento_{i}')}** ({doc.get('type', 'N/A')})")
+                    context_parts.append(f"Conteúdo completo:\n{doc.get('content', '')}")
+                    context_parts.append("--- FIM DO DOCUMENTO ---")
+            
+            # RAG materials (alta prioridade)
+            if rag_materials:
+                context_parts.append("=== 🟡 MATERIAIS RAG (ALTA PRIORIDADE) ===")
+                context_parts.append(rag_materials)
+            
+            # Histórico de conversa (apenas resumo para não contaminar)
+            if conversation_history and len(conversation_history) > 1:
+                context_parts.append("=== 🟢 HISTÓRICO DA CONVERSA ===")
+                for msg in conversation_history[-3:]:  # Apenas últimas 3 mensagens
+                    role = "👤 Usuário" if msg.get("role") == "user" else "🤖 Assistente"
+                    content = msg.get("content", "")[:150]  # Mais limitado
+                    context_parts.append(f"{role}: {content}")
+            
+            # Web search (complementar)
+            if web_context:
+                context_parts.append("=== 🔵 INFORMAÇÕES WEB (COMPLEMENTAR) ===")
+                context_parts.append(web_context)
+        
+        full_context = "\n\n".join(context_parts)
+        
+        # Construir prompt específico do examinador com persona melhorada
+        nome = getattr(examinador_config, 'nome', 'Professor') if examinador_config else 'Professor'
+        area = getattr(examinador_config, 'area_especialidade', 'Geral') if examinador_config else 'Geral'
+        estilo = getattr(examinador_config, 'estilo_cobranca', 'genérico') if examinador_config else 'genérico'
+        
+        # Gerar variações nas respostas
+        variations = generate_contextual_response_variations()
+        acknowledgment = random.choice(variations["acknowledgment"])
+        processing_phrase = random.choice(variations["processing"])
+        
+        # Construir prompt otimizado baseado na intenção
+        if is_answer_intent and extracted_question:
+            # PROMPT ESPECIAL: Modo resposta focado com persona aprimorada
+            context_phrase = ""
+            if intent_info["primary_intent"] == "follow_up":
+                context_phrase = random.choice(variations["follow_up_context"])
+            
+            prompt = f"""Você é {nome}, um assistente jurídico especialista em {area}, formal e preciso. 
+            Suas respostas devem ser claras, bem estruturadas e sempre baseadas nos documentos fornecidos. 
+            Evite linguagem coloquial e opiniões pessoais. Sempre cite suas fontes ao final da resposta.
+            
+            {acknowledgment} {processing_phrase}
+
+🎯 **MODO ESPECIAL: RESPONDER QUESTÃO ESPECÍFICA**
+
+⚠️ ATENÇÃO CRÍTICA: 
+- Sua ÚNICA tarefa é RESPONDER a questão fornecida abaixo
+- NÃO crie novas questões
+- NÃO elabore exercícios adicionais  
+- FOQUE exclusivamente em resolver/responder a questão apresentada
+
+## QUESTÃO A SER RESPONDIDA:
+{extracted_question}
+
+## MATERIAL DE APOIO DISPONÍVEL:
+{full_context}
+
+## COMANDO DO USUÁRIO: "{question}"
+
+## INSTRUÇÕES ESPECÍFICAS:
+- Estilo de resposta: {estilo}
+- Elabore uma resposta completa e fundamentada para a questão acima
+- Use os materiais de apoio como referência técnica
+- Estruture sua resposta de forma didática e clara
+- Demonstre raciocínio jurídico sólido
+
+RESPONDA AGORA A QUESTÃO:
+"""
+        else:
+            # PROMPT NORMAL: Para elaboração e outras operações com persona aprimorada
+            context_phrase = ""
+            if intent_info["requires_context"] and conversation_context.current_topic:
+                context_phrase = f"{random.choice(variations['follow_up_context'])} sobre {conversation_context.current_topic}, "
+            
+            prompt = f"""Você é {nome}, um assistente jurídico especialista em {area}, formal e preciso.
+            Suas respostas devem ser claras, bem estruturadas e sempre baseadas nos documentos fornecidos.
+            Evite linguagem coloquial e opiniões pessoais. Sempre cite suas fontes ao final da resposta.
+            
+            {acknowledgment} {context_phrase}{processing_phrase}
+
+## HIERARQUIA DE PRIORIDADE DAS FONTES:
+1. 🔴 **DOCUMENTOS ENVIADOS** (Prioridade MÁXIMA)
+2. 🟡 **MATERIAIS RAG** (Alta Prioridade) 
+3. 🟢 **HISTÓRICO DA CONVERSA** (Média Prioridade)
+4. 🔵 **FONTES WEB** (Complementar)
+
+## CONTEXTO DISPONÍVEL:
+{full_context}
+
+## PERGUNTA DO USUÁRIO: "{question}"
+
+## INSTRUÇÕES:
+- Mantenha seu estilo: {estilo}
+- Use TODO o conteúdo dos documentos e RAG
+- Se é uma pergunta sobre elaborar questão, crie uma questão completa
+- Seja preciso e educativo conforme seu perfil
+
+Responda de forma natural e completa:
+"""
+
+        # Determinar agent_type baseado na intenção
+        if is_answer_intent and extracted_question:
+            agent_type = "corretor"  # Melhor para elaborar respostas fundamentadas
+            print(f"🎯 Usando agent: {agent_type} (modo resposta)")
+        else:
+            agent_type = "gerador" if "questão" in question.lower() else "consultor" 
+            print(f"🔄 Usando agent: {agent_type} (modo normal)")
+            
+        response = chamar_openrouter_llm(prompt, agent_type=agent_type)
+        
+        # Atualizar contexto da conversa
+        conversation_context = update_conversation_context(
+            conversation_context, question, intent_info, response
+        )
+        
+        # Adicionar conversa ao histórico
+        final_history = conversation_history or []
+        if session_id:
+            # Adicionar mensagem do usuário com contexto de intenção
+            final_history.append({
+                "role": "user",
+                "content": question,
+                "intent": intent_info["primary_intent"],
+                "entities": intent_info.get("entities", {}),
+                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
+            })
+            # Adicionar resposta do assistente
+            final_history.append({
+                "role": "assistant", 
+                "content": response,
+                "context_used": bool(extracted_question or intent_info["requires_context"]),
+                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
+            })
+            
+            # Manter apenas as últimas mensagens
+            if len(final_history) > context_window:
+                final_history = final_history[-context_window:]
+        
+        # Preparar fontes
+        sources_used = []
+        if rag_materials:
+            sources_used.append(f"Base de Conhecimento RAG ({examinador_id})")
+        if web_sources:
+            sources_used.append("Pesquisa Web Atualizada")
+            sources_used.extend(web_sources[:10])  # Top 10 fontes web
+        
+        elapsed = time.time() - start
+        
+        print(f"✅ Resposta gerada: {len(response)} caracteres")
+        print(f"✅ Fontes: {len(sources_used)}")
+        
+        return {
+            "response": response,
+            "final_response": response,
+            "sources_used": sources_used,
+            "models_used": [f"OpenRouter ({agent_type})"],
+            "execution_path": ["enhanced_langgraph"],
+            "processing_time": elapsed,
+            "information_quality": 0.9,
+            "agent_responses": [{"agent": agent_type, "response": response}],
+            "session_id": session_id or f"session_{int(time.time())}",
+            "conversation_history": final_history,
+            "context_summary": f"Contexto: {len(context_parts)} seções",
+            "conversation_context": asdict(conversation_context),
+            "intent_info": intent_info,
+            "context_enhanced": True
+        }
+        
+    except Exception as e:
+        print(f"❌ ERRO no sistema LangGraph: {e}")
+        import traceback
+        traceback.print_exc()
+        
+        # Fallback gracioso com mensagem natural
+        variations = generate_contextual_response_variations()
+        error_message = random.choice(variations["error_graceful"])
+        error_message += f" Você poderia reformular a pergunta ou tentar um tópico mais específico?"
+        
+        return {
+            "response": error_message,
+            "final_response": error_message,
+            "sources_used": ["Sistema Interno"],
+            "models_used": ["Fallback Gracioso"],
+            "execution_path": ["graceful_error_fallback"],
+            "processing_time": 0.1,
+            "information_quality": 0.3,
+            "agent_responses": [],
+            "conversation_context": asdict(conversation_context) if conversation_context else {},
+            "intent_info": {"primary_intent": "unknown", "confidence": 0.0},
+            "error_details": str(e)
+        }
+
+# Função de compatibilidade
+def detect_operation_type(message: str) -> str:
+    """Detecta tipo de operação baseado na mensagem."""
+    msg = message.lower()
+    if any(word in msg for word in ['elabore', 'crie', 'gere'] + ['questão', 'questao', 'pergunta']):
+        return "gerar_questao"
+    elif any(word in msg for word in ['responda', 'resolva', 'corrija']):
+        return "corrigir_resposta" 
+    else:
+        return "consultar"

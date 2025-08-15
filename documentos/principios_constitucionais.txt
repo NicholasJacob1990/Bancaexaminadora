@@ -1,0 +1,27 @@
+
+PRINCÍPIOS CONSTITUCIONAIS FUNDAMENTAIS
+
+1. SUPREMACIA DA CONSTITUIÇÃO
+A Constituição Federal de 1988 estabelece a supremacia constitucional como princípio fundamental do ordenamento jurídico brasileiro. Isso significa que todas as normas infraconstitucionais devem estar em conformidade com o texto constitucional.
+
+Características:
+- Hierarquia normativa: CF/88 no topo da pirâmide
+- Controle de constitucionalidade: mecanismo de proteção
+- Rigidez constitucional: processo especial de alteração
+
+2. PRINCÍPIO DA LEGALIDADE
+Estabelecido no art. 5º, II da CF/88: "ninguém será obrigado a fazer ou deixar de fazer alguma coisa senão em virtude de lei".
+
+Aplicações:
+- Administração Pública: só pode fazer o que a lei permite
+- Direito Penal: nullum crimen, nulla poena sine lege
+- Direitos individuais: liberdade como regra, restrição como exceção
+
+3. DEVIDO PROCESSO LEGAL
+Garantia fundamental prevista no art. 5º, LIV da CF/88.
+
+Desdobramentos:
+- Contraditório e ampla defesa
+- Juiz natural
+- Motivação das decisões
+- Razoável duração do processo

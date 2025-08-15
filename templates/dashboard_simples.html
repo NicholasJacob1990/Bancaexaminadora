@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Banca Examinadora Virtual</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .dashboard-container {
+            padding: 2rem;
+        }
+        .card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+        }
+        .navbar {
+            backdrop-filter: blur(10px);
+            background: rgba(44, 62, 80, 0.9) !important;
+        }
+        .stat-card {
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">
+                <i class="bi bi-mortarboard-fill me-2"></i>
+                Banca Examinadora Virtual
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/chat-interface">
+                    <i class="bi bi-chat-dots-fill me-1"></i>Chat Natural
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h1 class="mb-1">
+                                    <i class="bi bi-speedometer2 me-2 text-primary"></i>
+                                    Dashboard de Gerenciamento
+                                </h1>
+                                <p class="text-muted mb-0">Sistema completo com chat natural e inteligente</p>
+                            </div>
+                            <div class="btn-group">
+                                <a href="/chat-interface" class="btn btn-success btn-lg">
+                                    <i class="bi bi-robot me-2"></i>Iniciar Chat Natural
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estatísticas Gerais -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card bg-primary text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3>{{ examinadores|length }}</h3>
+                                <p class="mb-0">Examinadores</p>
+                            </div>
+                            <i class="bi bi-people-fill fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card stat-card bg-success text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3>{{ examinadores|length }}</h3>
+                                <p class="mb-0">Ativos</p>
+                            </div>
+                            <i class="bi bi-check-circle-fill fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card stat-card bg-info text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3>100%</h3>
+                                <p class="mb-0">Natural</p>
+                            </div>
+                            <i class="bi bi-brain fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card stat-card bg-warning text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h3>11</h3>
+                                <p class="mb-0">Melhorias</p>
+                            </div>
+                            <i class="bi bi-lightning-fill fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Funcionalidades -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-robot me-2"></i>Chat Natural Aprimorado
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>🧠 Contexto robusto</li>
+                            <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>🎯 Reconhecimento de intenções</li>
+                            <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>💬 Small talk natural</li>
+                            <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>⚡ Fallbacks graciosos</li>
+                            <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>🎨 Indicador de digitação</li>
+                            <li><i class="bi bi-check-circle text-success me-2"></i>💡 Quick replies</li>
+                        </ul>
+                        <a href="/chat-interface" class="btn btn-primary w-100">
+                            <i class="bi bi-chat-dots-fill me-2"></i>Abrir Chat
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-people-fill me-2"></i>Examinadores Disponíveis
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% for examinador in examinadores %}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="mb-1">{{ examinador.nome }}</h6>
+                                <small class="text-muted">{{ examinador.area_especialidade }}</small>
+                            </div>
+                            <div>
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>{{ examinador.stats.status|title }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        <a href="/chat-interface" class="btn btn-success w-100">
+                            <i class="bi bi-chat-square-text me-2"></i>Iniciar Conversa
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Melhorias Implementadas -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-lightning-fill me-2"></i>Melhorias Implementadas
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <h6 class="text-primary">🧠 Lógica da Conversa</h6>
+                                <ul class="list-unstyled small">
+                                    <li>✅ Contexto robusto</li>
+                                    <li>✅ Reconhecimento de intenção</li>
+                                    <li>✅ Small talk handler</li>
+                                    <li>✅ Fallbacks graciosos</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-4">
+                                <h6 class="text-success">🎨 Interface & UX</h6>
+                                <ul class="list-unstyled small">
+                                    <li>✅ Indicador "digitando..."</li>
+                                    <li>✅ Mensagens de boas-vindas</li>
+                                    <li>✅ Quick replies</li>
+                                    <li>✅ Sistema de feedback</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-4">
+                                <h6 class="text-warning">🗣️ Personalidade</h6>
+                                <ul class="list-unstyled small">
+                                    <li>✅ Persona aprimorada</li>
+                                    <li>✅ Variedade nas respostas</li>
+                                    <li>✅ Tom conversacional</li>
+                                    <li>✅ Dashboard integrado</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

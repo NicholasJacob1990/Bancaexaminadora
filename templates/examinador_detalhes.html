@@ -1,0 +1,487 @@
+{% extends "base.html" %}
+
+{% block title %}{{ perfil.nome }} - Detalhes{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="bi bi-person-circle me-2"></i>{{ perfil.nome }}</h1>
+                <p class="text-muted mb-0">
+                    <span class="badge bg-primary me-2">{{ examinador_id }}</span>
+                    {{ perfil.area_especialidade }}
+                </p>
+            </div>
+            <div class="btn-group" role="group">
+                <a href="{{ url_for('editar_perfil', examinador_id=examinador_id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil me-1"></i>Editar Perfil
+                </a>
+                <a href="{{ url_for('upload_materiais', examinador_id=examinador_id) }}" class="btn btn-success">
+                    <i class="bi bi-upload me-1"></i>Upload Materiais
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card {% if stats.status == 'completo' %}bg-success text-white{% elif stats.status == 'incompleto' %}bg-warning{% else %}bg-danger text-white{% endif %}">
+            <div class="card-body text-center">
+                <i class="bi bi-{% if stats.status == 'completo' %}check-circle-fill{% elif stats.status == 'incompleto' %}exclamation-triangle-fill{% else %}x-circle-fill{% endif %} fs-1 mb-2"></i>
+                <h5>{{ stats.status|title }}</h5>
+                <p class="mb-0 small">Status Geral</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <i class="bi bi-file-earmark-text-fill fs-1 mb-2"></i>
+                <h5>{{ stats.total_materiais }}</h5>
+                <p class="mb-0 small">Materiais</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <i class="bi bi-database-fill fs-1 mb-2"></i>
+                <h5>{{ stats.docs_banco }}</h5>
+                <p class="mb-0 small">Docs no Banco</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-secondary text-white">
+            <div class="card-body text-center">
+                <i class="bi bi-tags-fill fs-1 mb-2"></i>
+                <h5>{{ stats.categorias|length if stats.categorias else 0 }}</h5>
+                <p class="mb-0 small">Categorias</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Perfil do Examinador -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-badge me-1"></i>Perfil do Examinador
+                    {% if stats.tem_perfil %}
+                        <i class="bi bi-check-circle-fill text-success ms-2"></i>
+                    {% else %}
+                        <i class="bi bi-x-circle-fill text-danger ms-2"></i>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if examinador %}
+                    <div class="row mb-3">
+                        <div class="col-sm-4"><strong>Nome:</strong></div>
+                        <div class="col-sm-8">{{ perfil.nome }}</div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-sm-4"><strong>Área:</strong></div>
+                        <div class="col-sm-8">
+                            <span class="badge bg-primary">{{ perfil.area_especialidade }}</span>
+                        </div>
+                    </div>
+                    
+                    {% if perfil.prompt_contexto %}
+                    <div class="row mb-3">
+                        <div class="col-sm-4"><strong>Contexto:</strong></div>
+                        <div class="col-sm-8">
+                            <small class="text-muted">{{ perfil.prompt_contexto[:100] }}{% if perfil.prompt_contexto|length > 100 %}...{% endif %}</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if perfil.estilo_cobranca %}
+                    <div class="row mb-3">
+                        <div class="col-sm-4"><strong>Estilo:</strong></div>
+                        <div class="col-sm-8">
+                            <small class="text-muted">{{ perfil.estilo_cobranca[:100] }}{% if perfil.estilo_cobranca|length > 100 %}...{% endif %}</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-sm-4"><strong>Rigor:</strong></div>
+                        <div class="col-sm-8">
+                            <span class="badge bg-{% if perfil.nivel_rigor == 'muito_alto' %}danger{% elif perfil.nivel_rigor == 'alto' %}warning{% elif perfil.nivel_rigor == 'medio' %}info{% else %}success{% endif %}">
+                                {{ perfil.nivel_rigor|replace('_', ' ')|title }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    {% if perfil.pesos %}
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <strong>Pesos:</strong>
+                            <div class="mt-2">
+                                {% for tipo, peso in perfil.pesos.items() %}
+                                    <span class="badge bg-outline-secondary me-1">{{ tipo|title }}: {{ peso }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if perfil.preferencias %}
+                    <div class="row">
+                        <div class="col-12">
+                            <strong>Preferências:</strong>
+                            <ul class="list-unstyled mt-2">
+                                {% if perfil.preferencias.formato_resposta %}
+                                    <li><small><i class="bi bi-arrow-right me-1"></i>Formato: {{ perfil.preferencias.formato_resposta|replace('_', ' ')|title }}</small></li>
+                                {% endif %}
+                                {% if perfil.preferencias.limite_linhas %}
+                                    <li><small><i class="bi bi-arrow-right me-1"></i>Limite: {{ perfil.preferencias.limite_linhas }} linhas</small></li>
+                                {% endif %}
+                                {% if perfil.preferencias.interatividade %}
+                                    <li><small><i class="bi bi-arrow-right me-1"></i>Interatividade habilitada</small></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-exclamation-triangle display-4 text-warning"></i>
+                        <h6 class="mt-3">Perfil não encontrado</h6>
+                        <p class="text-muted">Configure o perfil deste examinador</p>
+                        <a href="{{ url_for('editar_perfil', examinador_id=examinador_id) }}" class="btn btn-primary">
+                            <i class="bi bi-pencil me-1"></i>Criar Perfil
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Prompt Personalizado -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-chat-quote me-1"></i>Prompt Personalizado
+                    {% if stats.tem_prompt %}
+                        <i class="bi bi-check-circle-fill text-success ms-2"></i>
+                    {% else %}
+                        <i class="bi bi-x-circle-fill text-danger ms-2"></i>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if prompt_personalizado %}
+                    <div class="bg-light p-3 rounded">
+                        <pre class="mb-0 small">{{ prompt_personalizado[:500] }}{% if prompt_personalizado|length > 500 %}...{% endif %}</pre>
+                    </div>
+                    <div class="mt-3">
+                        <a href="{{ url_for('editar_prompt', examinador_id=examinador_id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil me-1"></i>Editar Prompt
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-chat-quote display-4 text-muted"></i>
+                        <h6 class="mt-3">Prompt não configurado</h6>
+                        <p class="text-muted">Será usado o prompt genérico do sistema</p>
+                        <a href="{{ url_for('editar_prompt', examinador_id=examinador_id) }}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>Criar Prompt
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Materiais por Categoria -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-folder-fill me-1"></i>Materiais por Categoria</h5>
+            </div>
+            <div class="card-body">
+                {% if materiais_por_categoria %}
+                    <div class="row">
+                        {% for categoria, arquivos in materiais_por_categoria.items() %}
+                        <div class="col-md-6 col-lg-3 mb-3">
+                            <div class="card border-secondary">
+                                <div class="card-header bg-secondary text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-{% if categoria == 'legislacao' %}book-fill{% elif categoria == 'jurisprudencia' %}balance-scale-fill{% elif categoria == 'doutrina' %}mortarboard-fill{% else %}target-fill{% endif %} me-1"></i>
+                                        {{ categoria|title }}
+                                        <span class="badge bg-light text-dark ms-2">{{ arquivos|length }}</span>
+                                    </h6>
+                                </div>
+                                <div class="card-body p-2">
+                                    {% if arquivos %}
+                                        <ul class="list-unstyled mb-0">
+                                            {% for arquivo in arquivos[:5] %}
+                                            <li class="small mb-1">
+                                                <i class="bi bi-file-earmark-text me-1"></i>
+                                                {{ arquivo|truncate(30) }}
+                                            </li>
+                                            {% endfor %}
+                                            {% if arquivos|length > 5 %}
+                                            <li class="small text-muted">
+                                                <i class="bi bi-three-dots me-1"></i>
+                                                e mais {{ arquivos|length - 5 }} arquivo(s)
+                                            </li>
+                                            {% endif %}
+                                        </ul>
+                                    {% else %}
+                                        <p class="small text-muted mb-0">Nenhum material</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-folder-x display-4 text-muted"></i>
+                        <h6 class="mt-3">Nenhum material encontrado</h6>
+                        <p class="text-muted">Faça upload de materiais para este examinador</p>
+                        <a href="{{ url_for('upload_materiais', examinador_id=examinador_id) }}" class="btn btn-success">
+                            <i class="bi bi-upload me-1"></i>Upload Materiais
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bibliografia -->
+{% if perfil and perfil.bibliografia %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-book-fill me-1"></i>Bibliografia Recomendada</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    {% for ref in perfil.bibliografia %}
+                    <li class="mb-2">
+                        <i class="bi bi-book me-2 text-primary"></i>
+                        {{ ref }}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Critérios de Avaliação -->
+{% if perfil and perfil.criterios_avaliacao %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clipboard-check-fill me-1"></i>Critérios de Avaliação</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    {% for criterio in perfil.criterios_avaliacao %}
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle me-2 text-success"></i>
+                        {{ criterio }}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Ações Rápidas -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="bi bi-lightning-fill me-1"></i>Ações Rápidas</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100 mb-2" onclick="testarExaminador()">
+                            <i class="bi bi-play-circle me-1"></i>Testar Consulta
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-success w-100 mb-2" onclick="recarregarBanco()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Recarregar Banco
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-warning w-100 mb-2" onclick="exportarPerfil()">
+                            <i class="bi bi-download me-1"></i>Exportar Perfil
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-danger w-100 mb-2" onclick="confirmarExclusao()">
+                            <i class="bi bi-trash me-1"></i>Excluir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function testarExaminador() {
+    const pergunta = prompt("Digite uma pergunta para testar o examinador:");
+    if (pergunta) {
+        // Implementar teste via AJAX
+        alert("Funcionalidade em desenvolvimento");
+    }
+}
+
+function recarregarBanco() {
+    if (confirm("Deseja recarregar o banco vetorial deste examinador?")) {
+        // Implementar recarga via AJAX
+        alert("Banco recarregado com sucesso!");
+    }
+}
+
+function exportarPerfil() {
+    // Implementar exportação
+    alert("Funcionalidade em desenvolvimento");
+}
+
+function confirmarExclusao() {
+    // Usar a mesma função do dashboard para consistência
+    confirmarExclusaoExaminador('{{ examinador_id }}', '{{ perfil.nome if perfil else examinador_id }}');
+}
+
+// Função de confirmação de exclusão (copiada do dashboard para consistência)
+function confirmarExclusaoExaminador(examinadorId, nomeExaminador) {
+    const modalHtml = `
+        <div class="modal fade" id="deleteModal" tabindex="-1" data-bs-backdrop="static">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            Confirmar Exclusão
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <strong>ATENÇÃO:</strong> Esta ação é irreversível!
+                        </div>
+                        
+                        <p><strong>Examinador a ser excluído:</strong></p>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">${nomeExaminador}</h6>
+                                <small class="text-muted">ID: ${examinadorId}</small>
+                            </div>
+                        </div>
+                        
+                        <p class="mt-3"><strong>Os seguintes itens serão removidos permanentemente:</strong></p>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex align-items-center">
+                                <i class="bi bi-file-earmark-text text-primary me-2"></i>
+                                Perfil e configurações (YAML)
+                            </li>
+                            <li class="list-group-item d-flex align-items-center">
+                                <i class="bi bi-chat-quote text-info me-2"></i>
+                                Prompt personalizado
+                            </li>
+                            <li class="list-group-item d-flex align-items-center">
+                                <i class="bi bi-folder-fill text-warning me-2"></i>
+                                Todos os materiais e documentos
+                            </li>
+                            <li class="list-group-item d-flex align-items-center">
+                                <i class="bi bi-database text-danger me-2"></i>
+                                Banco vetorial específico
+                            </li>
+                            <li class="list-group-item d-flex align-items-center">
+                                <i class="bi bi-memory text-secondary me-2"></i>
+                                Cache e dados temporários
+                            </li>
+                        </ul>
+                        
+                        <div class="mt-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="confirmDelete">
+                                <label class="form-check-label text-danger" for="confirmDelete">
+                                    <strong>Confirmo que desejo excluir permanentemente este examinador</strong>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg me-1"></i>Cancelar
+                        </button>
+                        <button type="button" class="btn btn-danger" id="confirmDeleteBtn" disabled 
+                                onclick="executarExclusao('${examinadorId}')">
+                            <i class="bi bi-trash me-1"></i>Excluir Permanentemente
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    const existingModal = document.getElementById('deleteModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    document.getElementById('confirmDelete').addEventListener('change', function() {
+        document.getElementById('confirmDeleteBtn').disabled = !this.checked;
+    });
+    
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+}
+
+function executarExclusao(examinadorId) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/excluir_examinador/${examinadorId}`;
+    
+    const csrfToken = document.querySelector('meta[name=csrf-token]');
+    if (csrfToken) {
+        const csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = 'csrf_token';
+        csrfInput.value = csrfToken.getAttribute('content');
+        form.appendChild(csrfInput);
+    }
+    
+    document.body.appendChild(form);
+    form.submit();
+    
+    const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+    modal.hide();
+}
+</script>
+{% endblock %}

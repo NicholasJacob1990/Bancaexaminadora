@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Progresso RAG - {{ examinador_id }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="bi bi-cpu me-2"></i>Processamento RAG</h2>
+                    <p class="text-muted mb-0">Acompanhe o progresso do processamento avançado</p>
+                </div>
+                <div>
+                    <span class="badge bg-info fs-6">Examinador: {{ examinador_id }}</span>
+                </div>
+            </div>
+
+            <!-- Progress Card -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-gear-fill me-2"></i>
+                        Status do Processamento
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Progress Bar -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold">Progresso:</span>
+                            <span id="progress-percentage" class="badge bg-secondary">0%</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Status Message -->
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <i id="status-icon" class="bi bi-hourglass-split text-primary me-2"></i>
+                            <span class="fw-bold">Status:</span>
+                        </div>
+                        <div id="status-message" class="alert alert-info mb-0">
+                            Preparando processamento...
+                        </div>
+                    </div>
+
+                    <!-- Task Details -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold">Detalhes da Tarefa:</span>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" 
+                                    data-bs-toggle="collapse" data-bs-target="#task-details">
+                                <i class="bi bi-eye me-1"></i>Ver Detalhes
+                            </button>
+                        </div>
+                        <div class="collapse" id="task-details">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <small class="text-muted">ID da Tarefa: {{ task_id }}</small>
+                                    <div id="task-details-content" class="mt-2">
+                                        <!-- Detalhes serão preenchidos via JavaScript -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Log de Atividades -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-list-ul me-2"></i>
+                        Log de Atividades
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="activity-log" class="bg-dark text-light p-3 rounded" style="height: 300px; overflow-y: auto; font-family: 'Courier New', monospace;">
+                        <div class="text-muted">Aguardando início do processamento...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <div id="action-buttons">
+                        <button id="btn-cancel" class="btn btn-outline-danger me-2" onclick="cancelarProcessamento()">
+                            <i class="bi bi-x-circle me-1"></i>Cancelar
+                        </button>
+                        <button id="btn-refresh" class="btn btn-outline-primary me-2" onclick="atualizarProgresso()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
+                        </button>
+                        <button id="btn-back" class="btn btn-secondary" onclick="voltarExaminador()" style="display: none;">
+                            <i class="bi bi-arrow-left me-1"></i>Voltar ao Examinador
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const taskId = '{{ task_id }}';
+const examinadorId = '{{ examinador_id }}';
+let eventSource = null;
+let isCompleted = false;
+
+// Elementos DOM
+const progressBar = document.getElementById('progress-bar');
+const progressPercentage = document.getElementById('progress-percentage');
+const statusIcon = document.getElementById('status-icon');
+const statusMessage = document.getElementById('status-message');
+const activityLog = document.getElementById('activity-log');
+const taskDetailsContent = document.getElementById('task-details-content');
+const btnCancel = document.getElementById('btn-cancel');
+const btnRefresh = document.getElementById('btn-refresh');
+const btnBack = document.getElementById('btn-back');
+
+// Inicializar conexão de progresso
+function iniciarProgresso() {
+    // Usar Server-Sent Events para progresso em tempo real
+    eventSource = new EventSource(`/api/progresso/${taskId}/stream`);
+    
+    eventSource.onmessage = function(event) {
+        try {
+            const data = JSON.parse(event.data);
+            atualizarInterface(data);
+        } catch (e) {
+            console.error('Erro ao processar dados de progresso:', e);
+        }
+    };
+    
+    eventSource.onerror = function(event) {
+        console.error('Erro na conexão de progresso:', event);
+        // Fallback para polling
+        setTimeout(atualizarProgresso, 2000);
+    };
+}
+
+// Atualizar interface com dados de progresso
+function atualizarInterface(data) {
+    if (data.error) {
+        mostrarErro(data.error);
+        return;
+    }
+    
+    // Atualizar barra de progresso
+    const progress = data.progress || 0;
+    progressBar.style.width = progress + '%';
+    progressBar.setAttribute('aria-valuenow', progress);
+    progressPercentage.textContent = progress + '%';
+    
+    // Atualizar cor da barra baseada no progresso
+    progressBar.className = 'progress-bar progress-bar-striped';
+    if (progress < 30) {
+        progressBar.classList.add('bg-info');
+    } else if (progress < 70) {
+        progressBar.classList.add('bg-warning');
+    } else if (progress < 100) {
+        progressBar.classList.add('bg-primary');
+    } else {
+        progressBar.classList.add('bg-success');
+        progressBar.classList.remove('progress-bar-animated');
+    }
+    
+    // Atualizar status
+    const status = data.status || 'processando';
+    const message = data.message || 'Processando...';
+    
+    statusMessage.textContent = message;
+    statusMessage.className = 'alert mb-0';
+    
+    switch (status) {
+        case 'iniciando':
+            statusIcon.className = 'bi bi-hourglass-split text-primary me-2';
+            statusMessage.classList.add('alert-info');
+            break;
+        case 'processando':
+            statusIcon.className = 'bi bi-gear-fill text-warning me-2';
+            statusMessage.classList.add('alert-warning');
+            break;
+        case 'concluido':
+            statusIcon.className = 'bi bi-check-circle-fill text-success me-2';
+            statusMessage.classList.add('alert-success');
+            processamentoConcluido();
+            break;
+        case 'erro':
+            statusIcon.className = 'bi bi-exclamation-triangle-fill text-danger me-2';
+            statusMessage.classList.add('alert-danger');
+            mostrarErro(data.error);
+            break;
+    }
+    
+    // Atualizar log de atividades
+    if (data.details && data.details.length > 0) {
+        const logContent = data.details.map(detail => `<div>${detail}</div>`).join('');
+        activityLog.innerHTML = logContent;
+        activityLog.scrollTop = activityLog.scrollHeight;
+    }
+    
+    // Atualizar detalhes da tarefa
+    taskDetailsContent.innerHTML = `
+        <div><strong>Status:</strong> ${status}</div>
+        <div><strong>Progresso:</strong> ${progress}%</div>
+        <div><strong>Mensagem:</strong> ${message}</div>
+        <div><strong>Última Atualização:</strong> ${new Date().toLocaleTimeString()}</div>
+    `;
+}
+
+// Processamento concluído
+function processamentoConcluido() {
+    isCompleted = true;
+    
+    if (eventSource) {
+        eventSource.close();
+    }
+    
+    // Atualizar botões
+    btnCancel.style.display = 'none';
+    btnRefresh.style.display = 'none';
+    btnBack.style.display = 'inline-block';
+    
+    // Mostrar notificação de sucesso
+    showAlert('Processamento RAG concluído com sucesso!', 'success');
+}
+
+// Mostrar erro
+function mostrarErro(errorMessage) {
+    isCompleted = true;
+    
+    if (eventSource) {
+        eventSource.close();
+    }
+    
+    statusMessage.textContent = `Erro: ${errorMessage}`;
+    statusMessage.className = 'alert alert-danger mb-0';
+    
+    // Atualizar botões
+    btnCancel.textContent = 'Fechar';
+    btnBack.style.display = 'inline-block';
+    
+    showAlert(`Erro no processamento: ${errorMessage}`, 'error');
+}
+
+// Atualizar progresso manualmente
+function atualizarProgresso() {
+    fetch(`/api/progresso/${taskId}`)
+        .then(response => response.json())
+        .then(data => atualizarInterface(data))
+        .catch(error => {
+            console.error('Erro ao atualizar progresso:', error);
+            showAlert('Erro ao atualizar progresso', 'error');
+        });
+}
+
+// Cancelar processamento
+function cancelarProcessamento() {
+    if (confirm('Tem certeza que deseja cancelar o processamento?')) {
+        fetch(`/api/progresso/${taskId}/limpar`, { method: 'POST' })
+            .then(() => {
+                if (eventSource) {
+                    eventSource.close();
+                }
+                window.location.href = `/examinador/${examinadorId}`;
+            })
+            .catch(error => {
+                console.error('Erro ao cancelar:', error);
+                showAlert('Erro ao cancelar processamento', 'error');
+            });
+    }
+}
+
+// Voltar ao examinador
+function voltarExaminador() {
+    // Limpar tarefa de progresso
+    fetch(`/api/progresso/${taskId}/limpar`, { method: 'POST' })
+        .then(() => {
+            window.location.href = `/examinador/${examinadorId}`;
+        })
+        .catch(error => {
+            console.error('Erro ao limpar tarefa:', error);
+            window.location.href = `/examinador/${examinadorId}`;
+        });
+}
+
+// Inicializar quando a página carregar
+document.addEventListener('DOMContentLoaded', function() {
+    iniciarProgresso();
+    
+    // Cleanup quando a página for fechada
+    window.addEventListener('beforeunload', function() {
+        if (eventSource) {
+            eventSource.close();
+        }
+    });
+});
+</script>
+{% endblock %}

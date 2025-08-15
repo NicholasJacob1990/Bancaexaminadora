@@ -1,0 +1,688 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Materiais - {{ examinador_id }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-upload me-2"></i>Upload de Materiais
+                    <span class="text-muted">- {{ examinador_id }}</span>
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('upload_materiais', examinador_id=examinador_id) }}" 
+                      enctype="multipart/form-data" id="uploadForm">
+                    
+                    <!-- Configurações de Upload -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label for="categoria" class="form-label">Categoria dos Materiais</label>
+                            <select class="form-select" id="categoria" name="categoria" required>
+                                <option value="legislacao">📜 Legislação</option>
+                                <option value="jurisprudencia">⚖️ Jurisprudência</option>
+                                <option value="doutrina" selected>📚 Doutrina</option>
+                                <option value="casos_praticos">🎯 Casos Práticos</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label for="pasta_ingestao" class="form-label">Pasta de Ingestão</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="pasta_ingestao" name="pasta_ingestao" 
+                                       placeholder="Caminho personalizado (opcional)" 
+                                       title="Deixe vazio para usar pasta padrão do examinador">
+                                <button type="button" class="btn btn-outline-secondary" onclick="selecionarPasta()">
+                                    <i class="bi bi-folder-fill"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Padrão: <code id="caminho-padrao">data/examinadores/materiais/{{ examinador_id }}/[categoria]</code>
+                                </small>
+                                <div id="validacao-pasta" class="mt-1" style="display: none;">
+                                    <small class="text-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>
+                                        <span id="status-pasta">Caminho válido</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label">Processamento</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="usar_rag" name="usar_rag" checked>
+                                <label class="form-check-label" for="usar_rag">
+                                    <strong>Usar Processamento RAG Avançado</strong>
+                                    <br><small class="text-muted">Extração inteligente de texto, chunking e embeddings</small>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Opções de Pasta -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-folder-plus me-1"></i>Opções de Organização
+                                        <button type="button" class="btn btn-sm btn-outline-light float-end" 
+                                                data-bs-toggle="collapse" data-bs-target="#opcoesOrganizacao">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                    </h6>
+                                </div>
+                                <div class="collapse" id="opcoesOrganizacao">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6><i class="bi bi-folder-check text-success me-1"></i>Pasta Padrão</h6>
+                                                <p class="small mb-2">
+                                                    Os materiais serão organizados automaticamente em:
+                                                    <br><code>data/examinadores/materiais/{{ examinador_id }}/[categoria]/</code>
+                                                </p>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="modo_organizacao" 
+                                                           id="modo_padrao" value="padrao" checked>
+                                                    <label class="form-check-label" for="modo_padrao">
+                                                        Usar estrutura padrão (recomendado)
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-6">
+                                                <h6><i class="bi bi-folder-symlink text-warning me-1"></i>Pasta Personalizada</h6>
+                                                <p class="small mb-2">
+                                                    Especifique um caminho personalizado para organizar os materiais.
+                                                    Útil para integração com sistemas existentes.
+                                                </p>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="modo_organizacao" 
+                                                           id="modo_personalizado" value="personalizado">
+                                                    <label class="form-check-label" for="modo_personalizado">
+                                                        Usar pasta personalizada
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <hr>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="criar_subpastas" 
+                                                           name="criar_subpastas" checked>
+                                                    <label class="form-check-label" for="criar_subpastas">
+                                                        Criar subpastas por categoria automaticamente
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="preservar_estrutura" 
+                                                           name="preservar_estrutura">
+                                                    <label class="form-check-label" for="preservar_estrutura">
+                                                        Preservar estrutura de pastas dos arquivos
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Área de Upload -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label for="arquivos" class="form-label">Selecionar Arquivos</label>
+                            <div class="upload-area border-2 border-dashed rounded p-4 text-center" 
+                                 ondrop="dropHandler(event);" ondragover="dragOverHandler(event);" ondragleave="dragLeaveHandler(event);">
+                                <i class="bi bi-cloud-upload display-4 text-muted mb-3"></i>
+                                <h5>Arraste arquivos aqui ou clique para selecionar</h5>
+                                <p class="text-muted">
+                                    Formatos suportados: PDF, TXT, DOCX, MD<br>
+                                    Tamanho máximo: 100MB por arquivo
+                                </p>
+                                <input type="file" class="form-control" id="arquivos" name="arquivos" 
+                                       multiple accept=".pdf,.txt,.docx,.md,.doc" style="display: none;">
+                                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('arquivos').click();">
+                                    <i class="bi bi-folder2-open me-1"></i>Selecionar Arquivos
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preview dos Arquivos -->
+                    <div class="row mb-4" id="previewArea" style="display: none;">
+                        <div class="col-12">
+                            <h6><i class="bi bi-list-ul me-1"></i>Arquivos Selecionados</h6>
+                            <div id="fileList" class="list-group"></div>
+                        </div>
+                    </div>
+
+                    <!-- Configurações RAG -->
+                    <div class="row mb-4" id="ragConfig">
+                        <div class="col-12">
+                            <div class="card border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0"><i class="bi bi-cpu-fill me-1"></i>Configurações RAG Avançado</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <label for="chunk_size" class="form-label">Tamanho do Chunk</label>
+                                            <select class="form-select" id="chunk_size" name="chunk_size">
+                                                <option value="pequeno">Pequeno (500 tokens)</option>
+                                                <option value="medio" selected>Médio (1000 tokens)</option>
+                                                <option value="grande">Grande (1500 tokens)</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-4">
+                                            <label for="embedding_provider" class="form-label">Provider de Embeddings</label>
+                                            <select class="form-select" id="embedding_provider" name="embedding_provider">
+                                                <option value="auto" selected>Automático</option>
+                                                <option value="openai">OpenAI</option>
+                                                <option value="local">Local (Sentence Transformers)</option>
+                                                <option value="voyage">Voyage AI</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-4">
+                                            <div class="form-check mt-4">
+                                                <input class="form-check-input" type="checkbox" id="enable_ocr" name="enable_ocr">
+                                                <label class="form-check-label" for="enable_ocr">
+                                                    Habilitar OCR para PDFs escaneados
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mt-3">
+                                        <div class="col-12">
+                                            <div class="alert alert-info mb-0">
+                                                <i class="bi bi-info-circle-fill me-1"></i>
+                                                <strong>Processamento RAG:</strong> Extrai texto, classifica área jurídica, 
+                                                fragmenta inteligentemente, gera embeddings e indexa no banco vetorial específico do examinador.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botões -->
+                    <div class="row">
+                        <div class="col-12">
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ url_for('examinador_detalhes', examinador_id=examinador_id) }}" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i>Voltar
+                                </a>
+                                <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                                    <i class="bi bi-upload me-1"></i>Processar Materiais
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Modal -->
+<div class="modal fade" id="progressModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-gear-fill me-1"></i>Processando Materiais</h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Carregando...</span>
+                </div>
+                <p id="progressText">Iniciando processamento...</p>
+                <div class="progress">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Guia de Formatos -->
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-10">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0"><i class="bi bi-file-earmark-check-fill me-1"></i>Formatos Suportados e Recomendações</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <h6><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>PDF</h6>
+                        <ul class="small">
+                            <li>Processamento completo com RAG</li>
+                            <li>Extração de metadados</li>
+                            <li>Suporte a OCR</li>
+                            <li>Chunking inteligente</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-3">
+                        <h6><i class="bi bi-file-earmark-text-fill text-primary me-1"></i>TXT/MD</h6>
+                        <ul class="small">
+                            <li>Processamento direto</li>
+                            <li>Preserva formatação</li>
+                            <li>Rápido e eficiente</li>
+                            <li>Ideal para legislação</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-3">
+                        <h6><i class="bi bi-file-earmark-word-fill text-info me-1"></i>DOCX</h6>
+                        <ul class="small">
+                            <li>Extração de texto</li>
+                            <li>Preserva estrutura</li>
+                            <li>Metadados do documento</li>
+                            <li>Tabelas e formatação</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-3">
+                        <h6><i class="bi bi-cpu-fill text-success me-1"></i>RAG</h6>
+                        <ul class="small">
+                            <li>Classificação automática</li>
+                            <li>Embeddings semânticos</li>
+                            <li>Busca inteligente</li>
+                            <li>Referências ABNT</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-lightbulb-fill text-warning me-1"></i>Dicas de Upload</h6>
+                        <ul class="small">
+                            <li>Organize por categoria (legislação, jurisprudência, etc.)</li>
+                            <li>Use nomes descritivos para os arquivos</li>
+                            <li>PDFs com texto são mais eficientes que escaneados</li>
+                            <li>Combine múltiplos arquivos relacionados</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-shield-check-fill text-success me-1"></i>Processamento Seguro</h6>
+                        <ul class="small">
+                            <li>Arquivos processados localmente</li>
+                            <li>Dados não enviados para terceiros</li>
+                            <li>Backup automático dos originais</li>
+                            <li>Validação de integridade</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedFiles = [];
+
+// Drag and Drop handlers
+function dragOverHandler(ev) {
+    ev.preventDefault();
+    ev.currentTarget.classList.add('border-primary', 'bg-light');
+}
+
+function dragLeaveHandler(ev) {
+    ev.currentTarget.classList.remove('border-primary', 'bg-light');
+}
+
+function dropHandler(ev) {
+    ev.preventDefault();
+    ev.currentTarget.classList.remove('border-primary', 'bg-light');
+    
+    const files = ev.dataTransfer.files;
+    handleFiles(files);
+}
+
+// File selection handler
+document.getElementById('arquivos').addEventListener('change', function(e) {
+    handleFiles(e.target.files);
+});
+
+function handleFiles(files) {
+    selectedFiles = Array.from(files);
+    updateFilePreview();
+    updateSubmitButton();
+}
+
+function updateFilePreview() {
+    const previewArea = document.getElementById('previewArea');
+    const fileList = document.getElementById('fileList');
+    
+    if (selectedFiles.length === 0) {
+        previewArea.style.display = 'none';
+        return;
+    }
+    
+    previewArea.style.display = 'block';
+    fileList.innerHTML = '';
+    
+    selectedFiles.forEach((file, index) => {
+        const fileItem = document.createElement('div');
+        fileItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+        
+        const fileInfo = document.createElement('div');
+        fileInfo.innerHTML = `
+            <i class="bi bi-file-earmark-${getFileIcon(file.name)} me-2"></i>
+            <strong>${file.name}</strong>
+            <br><small class="text-muted">${formatFileSize(file.size)} • ${file.type || 'Tipo desconhecido'}</small>
+        `;
+        
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'btn btn-outline-danger btn-sm';
+        removeBtn.innerHTML = '<i class="bi bi-trash"></i>';
+        removeBtn.onclick = () => removeFile(index);
+        
+        fileItem.appendChild(fileInfo);
+        fileItem.appendChild(removeBtn);
+        fileList.appendChild(fileItem);
+    });
+}
+
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    updateFilePreview();
+    updateSubmitButton();
+}
+
+function updateSubmitButton() {
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = selectedFiles.length === 0;
+}
+
+function getFileIcon(filename) {
+    const ext = filename.split('.').pop().toLowerCase();
+    switch(ext) {
+        case 'pdf': return 'pdf-fill text-danger';
+        case 'txt': case 'md': return 'text-fill text-primary';
+        case 'docx': case 'doc': return 'word-fill text-info';
+        default: return 'fill';
+    }
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+// Form submission with progress
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    if (selectedFiles.length > 0) {
+        const modal = new bootstrap.Modal(document.getElementById('progressModal'));
+        modal.show();
+        
+        // Simulate progress (in real implementation, use WebSocket or polling)
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += Math.random() * 20;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(interval);
+            }
+            
+            document.querySelector('.progress-bar').style.width = progress + '%';
+            
+            if (progress < 30) {
+                document.getElementById('progressText').textContent = 'Fazendo upload dos arquivos...';
+            } else if (progress < 60) {
+                document.getElementById('progressText').textContent = 'Processando com RAG...';
+            } else if (progress < 90) {
+                document.getElementById('progressText').textContent = 'Gerando embeddings...';
+            } else {
+                document.getElementById('progressText').textContent = 'Finalizando...';
+            }
+        }, 500);
+    }
+});
+
+// Toggle RAG config visibility
+document.getElementById('usar_rag').addEventListener('change', function(e) {
+    const ragConfig = document.getElementById('ragConfig');
+    ragConfig.style.display = e.target.checked ? 'block' : 'none';
+});
+
+// Click on upload area
+document.querySelector('.upload-area').addEventListener('click', function(e) {
+    if (e.target === this || e.target.tagName === 'I' || e.target.tagName === 'H5' || e.target.tagName === 'P') {
+        document.getElementById('arquivos').click();
+    }
+});
+
+// Folder organization mode toggle
+document.querySelectorAll('input[name="modo_organizacao"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const pastaInput = document.getElementById('pasta_ingestao');
+        const criarSubpastas = document.getElementById('criar_subpastas');
+        
+        if (this.value === 'personalizado') {
+            pastaInput.disabled = false;
+            pastaInput.required = true;
+            pastaInput.focus();
+            criarSubpastas.disabled = false;
+        } else {
+            pastaInput.disabled = true;
+            pastaInput.required = false;
+            pastaInput.value = '';
+            criarSubpastas.disabled = true;
+        }
+    });
+});
+
+// Folder selection function
+function selecionarPasta() {
+    const input = document.getElementById('pasta_ingestao');
+    const currentPath = input.value || `data/examinadores/materiais/{{ examinador_id }}`;
+    
+    // Show modal with folder options
+    showFolderSelectionModal(currentPath, function(selectedPath) {
+        if (selectedPath && selectedPath.trim()) {
+            input.value = selectedPath.trim();
+            document.getElementById('modo_personalizado').checked = true;
+            document.getElementById('modo_personalizado').dispatchEvent(new Event('change'));
+            validateFolderPath(selectedPath.trim());
+        }
+    });
+}
+
+// Show folder selection modal
+function showFolderSelectionModal(currentPath, callback) {
+    const modalHtml = `
+        <div class="modal fade" id="folderModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="bi bi-folder-fill me-2"></i>Selecionar Pasta de Ingestão
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="modal-path-input" class="form-label">Caminho da Pasta</label>
+                            <input type="text" class="form-control" id="modal-path-input" 
+                                   value="${currentPath}" placeholder="Digite o caminho completo">
+                            <div class="form-text">
+                                Use caminhos absolutos (/Users/...) ou relativos (./pasta, ../outra)
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Sugestões Rápidas:</h6>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm text-start" 
+                                        onclick="document.getElementById('modal-path-input').value = 'data/examinadores/materiais/{{ examinador_id }}'">
+                                    <i class="bi bi-folder me-1"></i>Pasta padrão do examinador
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm text-start" 
+                                        onclick="document.getElementById('modal-path-input').value = './materiais_externos'">
+                                    <i class="bi bi-folder-symlink me-1"></i>Pasta externa (./materiais_externos)
+                                </button>
+                                <button type="button" class="btn btn-outline-info btn-sm text-start" 
+                                        onclick="document.getElementById('modal-path-input').value = '/Users/' + (navigator.userAgent.includes('Mac') ? Intl.DateTimeFormat().resolvedOptions().timeZone.split('/')[1] || 'usuario' : 'usuario') + '/Documents/Materiais'">
+                                    <i class="bi bi-house me-1"></i>Pasta Documentos
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div id="path-preview" class="alert alert-info" style="display: none;">
+                            <small>
+                                <strong>Preview:</strong> <span id="preview-text"></span>
+                            </small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" onclick="confirmFolderSelection()">
+                            <i class="bi bi-check-lg me-1"></i>Confirmar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('folderModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Store callback
+    window.folderSelectionCallback = callback;
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('folderModal'));
+    modal.show();
+    
+    // Add path preview functionality
+    document.getElementById('modal-path-input').addEventListener('input', function() {
+        const path = this.value;
+        const preview = document.getElementById('path-preview');
+        const previewText = document.getElementById('preview-text');
+        
+        if (path.trim()) {
+            const categoria = document.getElementById('categoria').value;
+            const criarSubpastas = document.getElementById('criar_subpastas').checked;
+            
+            let finalPath = path;
+            if (criarSubpastas) {
+                finalPath += '/' + categoria;
+            }
+            
+            previewText.textContent = finalPath;
+            preview.style.display = 'block';
+        } else {
+            preview.style.display = 'none';
+        }
+    });
+    
+    // Trigger initial preview
+    document.getElementById('modal-path-input').dispatchEvent(new Event('input'));
+}
+
+// Confirm folder selection
+function confirmFolderSelection() {
+    const path = document.getElementById('modal-path-input').value.trim();
+    if (path && window.folderSelectionCallback) {
+        window.folderSelectionCallback(path);
+    }
+    
+    const modal = bootstrap.Modal.getInstance(document.getElementById('folderModal'));
+    modal.hide();
+}
+
+// Validate folder path
+function validateFolderPath(path) {
+    const validacao = document.getElementById('validacao-pasta');
+    const status = document.getElementById('status-pasta');
+    
+    if (!path || path.trim() === '') {
+        validacao.style.display = 'none';
+        return;
+    }
+    
+    // Simple validation
+    validacao.style.display = 'block';
+    
+    if (path.includes('..') && !path.startsWith('./') && !path.startsWith('../')) {
+        validacao.className = 'mt-1';
+        validacao.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i>Caminho pode ser inseguro</small>';
+    } else if (path.startsWith('/') || path.startsWith('./') || path.startsWith('../') || path.match(/^[a-zA-Z]:/)) {
+        validacao.className = 'mt-1';
+        validacao.innerHTML = '<small class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Caminho válido</small>';
+    } else {
+        validacao.className = 'mt-1';
+        validacao.innerHTML = '<small class="text-info"><i class="bi bi-info-circle-fill me-1"></i>Caminho relativo ao projeto</small>';
+    }
+}
+
+// Update path preview based on category
+document.getElementById('categoria').addEventListener('change', function() {
+    const categoria = this.value;
+    const pastaInput = document.getElementById('pasta_ingestao');
+    const modoPersonalizado = document.getElementById('modo_personalizado');
+    
+    if (!modoPersonalizado.checked) {
+        // Update default path preview in help text
+        const helpText = document.querySelector('.form-text code');
+        if (helpText) {
+            helpText.textContent = `data/examinadores/materiais/{{ examinador_id }}/${categoria}`;
+        }
+    }
+});
+
+// Initialize folder organization
+document.addEventListener('DOMContentLoaded', function() {
+    // Set initial state
+    const pastaInput = document.getElementById('pasta_ingestao');
+    pastaInput.disabled = true;
+    pastaInput.required = false;
+    
+    document.getElementById('criar_subpastas').disabled = true;
+    
+    // Add real-time validation to folder input
+    pastaInput.addEventListener('input', function() {
+        validateFolderPath(this.value);
+    });
+    
+    // Update default path preview when category changes
+    document.getElementById('categoria').addEventListener('change', function() {
+        const categoria = this.value;
+        const caminhopadrao = document.getElementById('caminho-padrao');
+        if (caminhopadrao) {
+            caminhopadrao.textContent = `data/examinadores/materiais/{{ examinador_id }}/${categoria}`;
+        }
+    });
+});
+</script>
+{% endblock %}
